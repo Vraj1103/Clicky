@@ -14,3 +14,8 @@ let package = Package(
         .testTarget(name: "CuefinCoreTests", dependencies: ["CuefinCore"])
     ]
 )
+
+#if os(macOS)
+package.targets.append(.target(name: "CuefinKit", dependencies: ["CuefinCore"], path: "Sources/Cuefin"))
+package.targets.append(.testTarget(name: "CuefinMacTests", dependencies: ["CuefinKit"]))
+#endif

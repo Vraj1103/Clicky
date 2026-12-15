@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// All model coordinates use a 1000 × 1000 canvas with a top-left origin on each supplied image.

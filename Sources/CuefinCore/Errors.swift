@@ -3,7 +3,7 @@ import Foundation
 /// Present only known, actionable errors. Never include a response body, credentials or a request URL.
 public enum CuefinError: Error, LocalizedError, Equatable, Sendable {
     case invalidEndpoint, invalidModel, missingKey, invalidKey
-    case invalidInput, invalidImage, unexpectedImage, invalidAudio, emptySpeech, emptyResponse
+    case invalidVoice, invalidInput, invalidImage, unexpectedImage, invalidAudio, emptySpeech, emptyResponse
     case http(Int), offline, timedOut, connection, redirected, invalidResponse, responseTooLarge
     case providerFailure, filtered, truncated
 
@@ -13,6 +13,7 @@ public enum CuefinError: Error, LocalizedError, Equatable, Sendable {
         case .invalidModel: return "Enter the model ID from your provider. For Gemini, omit the models/ prefix."
         case .missingKey: return "Add an API key for this endpoint in Settings. Local servers can run without a key."
         case .invalidKey: return "Check the API key for spaces or line breaks."
+        case .invalidVoice: return "Enter the provider’s voice ID in Voice settings."
         case .invalidInput: return "Enter a question up to 12,000 characters."
         case .invalidImage: return "The screen image could not be prepared. Try a smaller region."
         case .unexpectedImage: return "Screen sharing is disabled for this model."

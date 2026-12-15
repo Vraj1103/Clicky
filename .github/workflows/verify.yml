@@ -13,7 +13,11 @@ concurrency:
 
 jobs:
   mac:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-26-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -21,6 +25,7 @@ jobs:
           persist-credentials: false
       - run: swift --version
       - run: swift test
+      - run: python3 Tests/Integration/provider_roundtrip.py
       - if: hashFiles('scripts/build.sh') != ''
         run: ./scripts/build.sh
   portable:
@@ -31,3 +36,4 @@ jobs:
         with:
           persist-credentials: false
       - run: swift test
+      - run: python3 Tests/Integration/provider_roundtrip.py

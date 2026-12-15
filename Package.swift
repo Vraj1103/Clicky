@@ -11,13 +11,6 @@ let package = Package(
     targets: [
         .target(name: "CuefinCore"),
         .executableTarget(name: "Probe", dependencies: ["CuefinCore"]),
-        .testTarget(name: "CuefinCoreTests", dependencies: ["CuefinCoreTestsSupport", "CuefinCore"]),
-        .target(name: "CuefinCoreTestsSupport", dependencies: ["CuefinCore"], path: "Tests/Support")
+        .testTarget(name: "CuefinCoreTests", dependencies: ["CuefinCore"])
     ]
 )
-
-#if os(macOS)
-package.products.append(.executable(name: "Cuefin", targets: ["Cuefin"]))
-package.targets.append(.executableTarget(name: "Cuefin", dependencies: ["CuefinCore"]))
-package.targets.append(.testTarget(name: "CuefinMacTests", dependencies: ["Cuefin"]))
-#endif

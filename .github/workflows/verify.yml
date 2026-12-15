@@ -13,15 +13,21 @@ concurrency:
 
 jobs:
   mac:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: swift --version
-      - run: swift package dump-package
-      - if: hashFiles('Sources/CuefinCore/*.swift') != ''
-        run: swift test
+      - run: swift test
       - if: hashFiles('scripts/build.sh') != ''
         run: ./scripts/build.sh
+  portable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: swift test

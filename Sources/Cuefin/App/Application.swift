@@ -25,7 +25,7 @@ public enum CuefinApplication {
             } catch { exit(1) }
             return
         }
-        let delegate = ApplicationDelegate()
+        let delegate = ApplicationDelegate(smokeTest: CommandLine.arguments.contains("--check-launch"))
         app.delegate = delegate
         withExtendedLifetime(delegate) { app.run() }
     }
@@ -33,7 +33,15 @@ public enum CuefinApplication {
 
 @MainActor
 private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
-    private let model = Companion()
+    private let model: Companion
+    private let smokeTest: Bool
+
+    init(smokeTest: Bool) {
+        self.smokeTest = smokeTest
+        self.model = smokeTest ? Companion(preferences: Preferences(), defaults: nil) : Companion()
+        super.init()
+    }
+
     private let shortcuts = Shortcuts()
     private lazy var overlays = OverlayController(model: model, shortcuts: shortcuts)
     private lazy var panel = CompanionPanel(model: model)
@@ -86,6 +94,24 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
+        if smokeTest {
+            // Exercise the actual application run loop and panel without installing global shortcuts,
+            // capturing the screen, prompting for permission, or touching personal settings.
+            show()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+                guard let self, self.item?.button != nil, self.panel.isVisible,
+                      self.panel.contentView?.bounds.width ?? 0 > 300, self.model.route == .welcome else {
+                    fputs("Application launch check failed.\n", stderr)
+                    exit(1)
+                }
+                self.model.completeSetup()
+                self.panel.displayIfNeeded()
+                self.panel.orderOut(nil)
+                print("Menu bar, welcome panel and chat launched successfully.")
+                NSApp.terminate(nil)
+            }
+            return
+        }
         shortcuts.chord = model.chord
         if !shortcuts.start() { model.errorMessage = "A shortcut is already in use. You can still open Cuefin from the menu bar." }
         outside = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
@@ -108,7 +134,7 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         model.cancel()
         shortcuts.stop()
-        overlays.stop()
+        if !smokeTest { overlays.stop() }
         if let outside { NSEvent.removeMonitor(outside) }
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         if let item { NSStatusBar.system.removeStatusItem(item) }

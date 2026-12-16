@@ -20,7 +20,7 @@ Use your own API key or a local model. **No Cuefin account, hosted proxy, subscr
 
 *Native panel and overlay rendered with an example response and a fictional document. Pointing accuracy depends on the vision model.*
 
-[See the test evidence](docs/VERIFICATION.md) · [Read the runbook](docs/RUNBOOK.md)
+[Tour the app in a browser](docs/VERIFICATION.md#offline-browser-tour) · [See the test evidence](docs/VERIFICATION.md) · [Read the runbook](docs/RUNBOOK.md)
 
 ## Run on a Mac
 

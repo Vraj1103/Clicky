@@ -23,6 +23,19 @@ open "$gallery"
 
 The native Keychain round-trip test runs in CI with a unique temporary service and synthetic credentials. It is skipped on a personal Mac unless you explicitly set `CUEFIN_TEST_KEYCHAIN=1`. Ordinary tests use in-memory credentials. The loopback integration tests use the synthetic travel document in `Tests/Fixtures`.
 
+## Testing the browser tour
+
+`make tour` runs with standard Python 3. The optional browser tests use Playwright and Chrome or Chromium. With Python 3.10+ and a browser installed, run the following commands.
+
+```sh
+make tour
+python3 -m venv .venv
+.venv/bin/python -m pip install --only-binary=:all: playwright==1.62.0
+.venv/bin/python Tests/Integration/browser_tour.py
+```
+
+Set `CUEFIN_BROWSER` to your Chrome or Chromium executable if it is outside the search path. On macOS, for example, use `export CUEFIN_BROWSER='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'`. Alternatively install the matching test browser with `.venv/bin/python -m playwright install chromium`. Screenshots go to `dist/browser/`. Update `docs/evidence/build.json` only after verifying the referenced jobs and counts.
+
 ## Changes
 
 1. Fork the repository and create a branch for one change. For larger behavior changes, describe the user problem and intended outcome in an issue first.

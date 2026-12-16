@@ -2,9 +2,29 @@
 
 [Mac and Linux CI](https://github.com/Vraj1103/Clicky/actions/workflows/verify.yml) · [Local vision result](evidence/qwen3-vl.json) · [Input image](../Tests/Fixtures/travel.jpg) · [Manual acceptance checklist](RUNBOOK.md#manual-mac-acceptance-checklist)
 
+## Offline browser tour
+
+Open a completed [Verify run](https://github.com/Vraj1103/Clicky/actions/workflows/verify.yml), download **Cuefin-browser-tour** from **Artifacts**, extract it and open `Cuefin-tour.html`. GitHub may ask you to sign in. You can also build the same file from source with Python 3.
+
+```sh
+make tour
+```
+
+Open `dist/Cuefin-tour.html` in a browser. Select a panel to see the native Mac render. Under **Pointing test**, switch between the original input and the recorded result. **Replay point** animates the saved coordinates. The page works offline. GitHub links need a connection. Running the actual menu-bar app requires macOS.
+
+To check a different vision model, save the JSON output from `cuefin-probe` using the same unmarked fixture. For example, with the local server [described below](#a-real-local-vision-request) running, use these commands.
+
+```sh
+swift build -c release --product cuefin-probe
+CUEFIN_KEY='' CUEFIN_BASE_URL=http://127.0.0.1:18299/v1 CUEFIN_MODEL=qwen3-vl \
+  .build/release/cuefin-probe compatible --guide Tests/Fixtures/travel.jpg > dist/result.json
+```
+
+Choose **Check your own JSON** and select `dist/result.json`. The page measures the first point on image 1, just like the command-line scorer. File contents stay in the page. **Restore Qwen result** brings back the recorded example. The build cards link to the specific verified revision in [build.json](evidence/build.json). The **Latest builds** link opens the current workflow.
+
 ## What ran on a Mac
 
-The [verification run for 6f199ac](https://github.com/Vraj1103/Clicky/actions/runs/49716223526) passed on Apple Silicon, Intel and Linux. Both Mac jobs ran 50 Swift tests each. They also ran a separate loopback HTTP suite, built the release app, verified the signature and unpacked ZIP, and launched the actual menu bar, welcome panel and chat. A temporary home directory exercised installation, replacement and a conflicting app name. Subsequent changes can increase the test count. See the latest workflow for the revision you plan to use.
+The [verification run for 0d054c6](https://github.com/Vraj1103/Clicky/actions/runs/49756614374) passed on Apple Silicon, Intel and Linux. Both Mac jobs ran 51 Swift tests each. They also ran a separate loopback HTTP suite, built the release app, verified the signature and unpacked ZIP, and launched the actual menu bar, welcome panel and chat. A temporary home directory exercised installation, replacement and a conflicting app name. Subsequent changes can increase the test count. See the latest workflow for the revision you plan to use.
 
 - [Keychain integration](../Tests/CuefinMacTests/PrivacyTests.swift) writes and updates synthetic credentials on the macOS login keychain. Reset removes all matching entries while preserving an unrelated service.
 - [Screen to drawing](../Tests/CuefinMacTests/ScreenToDrawingTests.swift) feeds a fictional document through the native JPEG encoder, request builder, simulated response, parser and real click-through panel. It checks pointer placement and replay.

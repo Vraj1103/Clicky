@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Cuefin for macOS · App tour and verification</title>
+    <meta
+      name="description"
+      content="Explore native Cuefin screens, replay a local vision model’s point, and verify the macOS build."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-@@digest@@'; base-uri 'none'; form-action 'none'"
+    />
+    <style>
+      /* STYLES */
+    </style>
+  </head>
+  <body>
+    <svg style="position: absolute; width: 0; height: 0" aria-hidden="true">
+      <defs>
+        <symbol id="art-fin" viewBox="0 0 100 100">
+          <path
+            d="M6 12C4 5 11 2 17 5C38 13 64 20 81 31C91 37 97 44 93 51C90 58 80 58 72 62C66 64 64 66 62 72C58 83 57 92 49 94C42 97 36 90 31 81C20 62 12 34 6 12Z"
+            stroke="#fff"
+            stroke-width="5"
+            stroke-linejoin="round"
+            fill="#2c66ff"
+          />
+          <g transform="rotate(-13 48 42)">
+            <ellipse cx="36" cy="44" rx="9" ry="14" fill="white" />
+            <ellipse cx="58" cy="42" rx="9" ry="14" fill="white" />
+            <ellipse cx="35" cy="43" rx="4.4" ry="7.5" fill="#12203a" />
+            <ellipse cx="57" cy="41" rx="4.4" ry="7.5" fill="#12203a" />
+          </g>
+        </symbol>
+        <symbol id="art-arrow" viewBox="0 0 24 24"><path d="M10 5h9v9M19 5 5 19" /></symbol>
+        <symbol id="art-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
+        <symbol id="art-prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></symbol>
+        <symbol id="art-zoom" viewBox="0 0 24 24">
+          <path d="M14 4h6v6M10 20H4v-6m16-10-6 6M4 20l6-6" />
+        </symbol>
+        <symbol id="art-cursor" viewBox="0 0 24 24">
+          <path d="m5 4 15 7-7 2-2 7Z" />
+          <path d="M15 2v2m5 0-2 2M4 15H2m4 3-2 2" />
+        </symbol>
+        <symbol id="art-model" viewBox="0 0 24 24">
+          <rect x="5" y="5" width="14" height="14" rx="3" />
+          <rect x="9" y="9" width="6" height="6" rx="1" />
+          <path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3" />
+        </symbol>
+        <symbol id="art-voice" viewBox="0 0 24 24">
+          <path d="M3 10v4M7.5 6v12m4.5-16v20m4.5-15v10m4.5-7v4" />
+        </symbol>
+        <symbol id="art-safe" viewBox="0 0 24 24">
+          <path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5Z" />
+          <path d="m8.5 11.8 2.3 2.3 4.9-5" />
+        </symbol>
+        <symbol id="art-moon" viewBox="0 0 24 24">
+          <path d="M20 15a9 9 0 0 1-11-12 9.3 9.3 0 1 0 11 12Z" />
+        </symbol>
+        <symbol id="art-replay" viewBox="0 0 24 24"><path d="M4 10a8.3 8.3 0 1 1 0 5m0-11v6h6" /></symbol>
+        <symbol id="art-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" /></symbol>
+        <symbol id="art-copy" viewBox="0 0 24 24">
+          <rect x="8" y="8" width="13" height="13" rx="3" />
+          <path d="M15 4Q15 3 13 3H6Q3 3 3 6v7q0 2 2 2" />
+        </symbol>
+        <symbol id="art-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></symbol>
+        <symbol id="art-git" viewBox="0 0 24 24">
+          <circle cx="6" cy="5" r="2.5" />
+          <circle cx="18" cy="6" r="2.5" />
+          <circle cx="6" cy="19" r="2.5" />
+          <path d="M6 8v8m12-7q0 5-5 5H9q-3 0-3 2" />
+        </symbol>
+      </defs>
+    </svg>
+    <header>
+      <nav class="container" aria-label="Page navigation">
+        <a class="brand" href="#tour">
+          <svg aria-hidden="true"><use href="#art-fin" /></svg>
+          Cuefin
+          <span>for macOS</span>
+        </a>
+        <div class="row">
+          <a href="#tour">App tour</a>
+          <a href="#test">Pointing test</a>
+          <a href="#checks">Builds</a>
+          <a class="pill" aria-label="Open repository on GitHub" href="@@repo@@">
+            <svg class="symbol" aria-hidden="true"><use href="#art-git" /></svg>
+            GitHub
+            <svg class="symbol arrow" aria-hidden="true"><use href="#art-arrow" /></svg>
+          </a>
+        </div>
+      </nav>
+    </header>
+    <main class="container">
+      <section id="tour">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">Native Mac app &nbsp; / &nbsp; Open source</div>
+            <h1>
+              Ask a question.
+              <em>See where to click.</em>
+            </h1>
+            <p>Hold Control + Option to talk, or type in the menu bar. Bring a key or run a local model.</p>
+          </div>
+          <a href="#install" class="section-link">
+            Run on your Mac
+            <svg class="symbol arrow" aria-hidden="true"><use href="#art-arrow" /></svg>
+          </a>
+        </div>
+        <div class="tour-layout">
+          <div class="gallery">
+            <button class="frame" aria-label="Enlarge native app image" id="enlarge">
+              <img id="current" alt="" src="@@guide@@" />
+              <span class="zoom">
+                <svg class="symbol" aria-hidden="true"><use href="#art-zoom" /></svg>
+              </span>
+            </button>
+            <div class="caption">
+              <span id="caption" aria-live="polite">
+                Native SwiftUI render with a sample document and response.
+              </span>
+              <div class="counter">
+                <button id="previous" class="circle" title="Previous screen" aria-label="Previous screen">
+                  <svg class="symbol" aria-hidden="true"><use href="#art-prev" /></svg>
+                </button>
+                <span id="num">1 / 5</span>
+                <button id="next-screen" class="circle" title="Next screen" aria-label="Next screen">
+                  <svg class="symbol arrow" aria-hidden="true"><use href="#art-next" /></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="rail" aria-label="Explore the Mac app">
+            <button class="pick active">
+              <span class="icon">
+                <svg class="symbol" aria-hidden="true"><use href="#art-cursor" /></svg>
+              </span>
+              <span class="txt">
+                Screen guidance
+                <small>
+                  See the pointer land on Share. You can also ask for arrows, rings, and step-by-step help.
+                </small>
+              </span>
+              <svg class="symbol arrow" aria-hidden="true"><use href="#art-next" /></svg>
+            </button>
+            <button class="pick">
+              <span class="icon">
+                <svg class="symbol" aria-hidden="true"><use href="#art-model" /></svg>
+              </span>
+              <span class="txt">
+                Bring your model
+                <small>
+                  Choose from eight profiles, including local servers. Keys are scoped to the service and
+                  stored in macOS Keychain.
+                </small>
+              </span>
+              <svg class="symbol arrow" aria-hidden="true"><use href="#art-next" /></svg>
+            </button>
+            <button class="pick">
+              <span class="icon">
+                <svg class="symbol" aria-hidden="true"><use href="#art-voice" /></svg>
+              </span>
+              <span class="txt">
+                Voice &amp; dictation
+                <small>
+                  Pick speech recognition and narration independently. Use on-device dictation or supply your
+                  own service.
+                </small>
+              </span>
+              <svg class="symbol arrow" aria-hidden="true"><use href="#art-next" /></svg>
+            </button>
+            <button class="pick">
+              <span class="icon">
+                <svg class="symbol" aria-hidden="true"><use href="#art-safe" /></svg>
+              </span>
+              <span class="txt">
+                Action review
+                <small>
+                  Inspect the target and approve a single step. A changed screen or expired approval stops the
+                  agent.
+                </small>
+              </span>
+              <svg class="symbol arrow" aria-hidden="true"><use href="#art-next" /></svg>
+            </button>
+            <button class="pick">
+              <span class="icon">
+                <svg class="symbol" aria-hidden="true"><use href="#art-moon" /></svg>
+              </span>
+              <span class="txt">
+                Dark mode
+                <small>
+                  Read the answer, hear it aloud, replay a drawing, or ask a follow-up from the floating
+                  panel.
+                </small>
+              </span>
+              <svg class="symbol arrow" aria-hidden="true"><use href="#art-next" /></svg>
+            </button>
+            <div class="tour-note">
+              <svg class="symbol" aria-hidden="true"><use href="#art-check" /></svg>
+              Rendered on macOS in GitHub Actions
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="test">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow" id="source">Local vision test &nbsp; / &nbsp; Qwen3-VL 2B</div>
+            <h2>How close was the point?</h2>
+            <p id="explanation">
+              The Swift client asked a local model where to share the document. Replay the recorded answer
+              below.
+            </p>
+          </div>
+          <a class="section-link" href="@@repo@@/blob/main/docs/VERIFICATION.md">
+            Reproduce the test
+            <svg class="symbol arrow" aria-hidden="true"><use href="#art-arrow" /></svg>
+          </a>
+        </div>
+        <div class="test-layout">
+          <div>
+            <div id="measurement" class="measure marked">
+              <img src="@@travel@@" alt="Unmarked 960 by 704 test image containing a travel document" />
+              <span class="ring"></span>
+              <span class="callout">Share</span>
+              <svg class="cursor" viewBox="0 0 100 100" aria-hidden="true"><use href="#art-fin" /></svg>
+            </div>
+            <div class="measure-controls">
+              <button id="replay" class="pill blue">
+                <svg class="symbol" aria-hidden="true"><use href="#art-replay" /></svg>
+                Replay point
+              </button>
+              <button class="pill light" id="toggle">Show original image</button>
+            </div>
+          </div>
+          <div class="report">
+            <div class="speech" id="spoken"></div>
+            <div>
+              <div class="big-n" id="dist"></div>
+              <strong>from the center of Share</strong>
+            </div>
+            <div class="stats">
+              <div>
+                <span>Model point</span>
+                <b id="point"></b>
+              </div>
+              <div>
+                <span>Target</span>
+                <b>679, 92 px</b>
+              </div>
+            </div>
+            <p id="verdict">
+              The 21-pixel ring encloses the center of Share. Both streamed and plain JSON responses returned
+              the same coordinates. This measures one test image. Results vary by model and screen.
+            </p>
+            <details>
+              <summary>Inspect the result JSON</summary>
+              <pre id="record"></pre>
+              <a id="source-link" class="section-link" href="@@repo@@/blob/main/docs/evidence/qwen3-vl.json">
+                Source file
+                <svg class="symbol arrow" aria-hidden="true"><use href="#art-arrow" /></svg>
+              </a>
+            </details>
+            <div class="load-row">
+              <button id="load" aria-describedby="load-help" class="pill light">Check your own JSON</button>
+              <input type="file" id="result" accept="application/json,.json" hidden />
+              <button id="restore" class="pill light" hidden>Restore Qwen result</button>
+            </div>
+            <p id="load-help">
+              Use output from
+              <code>cuefin-probe --guide</code>
+              on this image. The file stays in your browser.
+            </p>
+            <p id="feedback" role="status" hidden></p>
+          </div>
+        </div>
+      </section>
+      <section id="checks">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">GitHub Actions &nbsp; / &nbsp; @@sha@@</div>
+            <h2>Verified builds</h2>
+          </div>
+          <a class="section-link" href="@@run@@">
+            Open verification run
+            <svg class="symbol arrow" aria-hidden="true"><use href="#art-arrow" /></svg>
+          </a>
+        </div>
+        <div class="checks">
+          <a class="check" href="@@run@@/job/@@apple@@">
+            <svg class="symbol arrow" aria-hidden="true"><use href="#art-arrow" /></svg>
+            <b>Passed</b>
+            <h3>macOS · Apple Silicon</h3>
+            <p>@@mac-tests@@ Swift tests · @@http-tests@@ HTTP checks</p>
+          </a>
+          <a class="check" href="@@run@@/job/@@intel@@">
+            <svg class="symbol arrow" aria-hidden="true"><use href="#art-arrow" /></svg>
+            <b>Passed</b>
+            <h3>macOS · Intel</h3>
+            <p>@@mac-tests@@ Swift tests · @@http-tests@@ HTTP checks</p>
+          </a>
+          <a class="check" href="@@run@@/job/@@linux@@">
+            <svg class="symbol arrow" aria-hidden="true"><use href="#art-arrow" /></svg>
+            <b>Passed</b>
+            <h3>Linux · Swift core</h3>
+            <p>@@core-tests@@ Swift tests · @@http-tests@@ HTTP checks</p>
+          </a>
+        </div>
+        <p class="disclosure">
+          Both Mac runners launched the packaged menu bar, checked the Keychain reset and tested installation
+          in a temporary home folder. The HTTP checks use a loopback server. Real microphone input, macOS
+          permission prompts and multiple physical displays still require hands-on testing.
+        </p>
+      </section>
+      <section id="install" class="install">
+        <div>
+          <div class="eyebrow">macOS 14.2+ &nbsp; / &nbsp; Intel and Apple Silicon</div>
+          <h2>Run Cuefin on your Mac</h2>
+          <p>
+            Build from source with Xcode or Command Line Tools. The development ZIP is ad hoc signed and has
+            no Apple notarization.
+          </p>
+          <div class="row" style="gap: 10px; flex-wrap: wrap">
+            <a class="pill blue" href="@@repo@@/blob/main/docs/RUNBOOK.md">
+              Read the runbook
+              <svg class="symbol arrow" aria-hidden="true"><use href="#art-arrow" /></svg>
+            </a>
+            <a class="pill light" href="@@repo@@/actions/workflows/verify.yml">
+              Latest builds
+              <svg class="symbol arrow" aria-hidden="true"><use href="#art-arrow" /></svg>
+            </a>
+          </div>
+        </div>
+        <div class="code">
+          <div class="row">
+            <span>Terminal</span>
+            <button id="copy">
+              <svg class="symbol" aria-hidden="true"><use href="#art-copy" /></svg>
+              <span>Copy</span>
+            </button>
+          </div>
+          <pre id="commands">
+git clone https://github.com/Vraj1103/Clicky.git
+cd Clicky
+make install
+open ~/Applications/Cuefin.app</pre>
+        </div>
+      </section>
+      <footer class="foot">
+        <span>Cuefin · Independent open-source Mac companion · MIT</span>
+        <div class="row">
+          <a href="@@repo@@/blob/main/docs/PROVIDERS.md">Providers</a>
+          <a href="@@repo@@/blob/main/SECURITY.md">Security</a>
+          <a href="@@repo@@/tree/main/Sources">Source code</a>
+        </div>
+      </footer>
+    </main>
+    <dialog aria-labelledby="light-name" id="light">
+      <div class="light-title">
+        <b id="light-name"></b>
+        <button class="circle" id="dismiss" aria-label="Close enlarged image">
+          <svg class="symbol" aria-hidden="true"><use href="#art-close" /></svg>
+        </button>
+      </div>
+      <img alt="" id="large" />
+    </dialog>
+    <script id="evidence" type="application/json">
+      @@record@@
+    </script>
+    <script>
+      /* LOGIC */
+    </script>
+  </body>
+</html>

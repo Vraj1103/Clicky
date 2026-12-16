@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: build run install universal test doctor
+.PHONY: build run install universal test doctor tour
 
 build:
 	./scripts/build.sh
@@ -20,3 +20,6 @@ test:
 
 doctor:
 	./scripts/doctor.sh
+
+tour:
+	python3 scripts/build-tour.py

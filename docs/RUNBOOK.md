@@ -40,6 +40,7 @@ For development, run `make run` from the checkout. It opens `dist/Cuefin.app`. Q
 | `make install` | Build and replace the matching app in `~/Applications` after you quit |
 | `make universal` | Build both architectures and package `dist/Cuefin-macOS-universal.zip` |
 | `make test` | Run unit, integration and, on macOS, native UI rendering tests |
+| `make tour` | Assemble a [standalone browser tour](VERIFICATION.md#offline-browser-tour) with Python 3 on any OS |
 | `make doctor` | Show tool versions and verify the local bundle if present |
 
 The default signature is ad hoc. GitHub Actions stores the universal ZIP and checksum in the **Cuefin-macOS-universal** artifact of each successful Mac build. GitHub may require sign-in. Unpack the outer artifact, then check the inner ZIP with `shasum -a 256 -c Cuefin-macOS-universal.zip.sha256`. A matching checksum verifies file integrity. The development build has no Apple notarization. If Gatekeeper blocks a download, use the source installation above. Keep macOS security protections enabled.

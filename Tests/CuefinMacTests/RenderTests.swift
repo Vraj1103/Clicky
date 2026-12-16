@@ -41,5 +41,23 @@ final class RenderTests: XCTestCase {
         try render(SetupStep(step: 2, title: "Choose your model", detail: "Use a provider key or a local server.", back: {}) {
             ModelForm(model: model, setup: true)
         }, "connect")
+        model.preferences.onboarded = true
+        model.preferences.capture = .display
+        model.route = .chat
+        try render(Panel(model: model), "chat")
+        try render(Panel(model: model), "chat-dark", .dark)
+        model.record("How do I share a link to this document?",
+            reply: Reply(text: "Click **Share** in the upper-right corner. Choose **Copy Link** to put the link on your clipboard.",
+                         marks: [Mark(type: .point, screen: 1, x: 900, y: 65, label: "Share")]), areas: [])
+        model.suggestions = ["Who can open the link?", "How do I make it read-only?"]
+        try render(Panel(model: model), "response")
+        try render(Panel(model: model), "response-dark", .dark)
+        model.route = .history
+        try render(Panel(model: model), "history")
+        model.route = .settings
+        for tab in [SettingsTab.general, .model, .voice] {
+            model.tab = tab
+            try render(Panel(model: model), "settings-" + tab.rawValue)
+        }
     }
 }

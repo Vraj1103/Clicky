@@ -21,6 +21,8 @@ CUEFIN_RENDER_DIR="$gallery" swift test --filter RenderTests
 open "$gallery"
 ```
 
+The native Keychain round-trip test runs in CI with a unique temporary service and synthetic credentials. It is skipped on a personal Mac unless you explicitly set `CUEFIN_TEST_KEYCHAIN=1`. Ordinary tests use in-memory credentials. The loopback integration tests use the synthetic travel document in `Tests/Fixtures`.
+
 ## Changes
 
 1. Fork the repository and create a branch for one change. For larger behavior changes, describe the user problem and intended outcome in an issue first.

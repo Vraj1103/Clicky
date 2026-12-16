@@ -72,6 +72,14 @@ Run from the repository root. The command-line probe uses the same model request
 | `CUEFIN_MODEL` | Override the preset model. Required when the profile has no default. |
 | `CUEFIN_STREAM` | Set to `0` to request ordinary JSON. Streaming is enabled otherwise. |
 
+To evaluate pointing, use the included [fictional document](../Tests/Fixtures/travel.jpg). This sends only that file plus a fixed question asking where to share the document. The probe prints the visible answer and parsed marks as JSON. It never performs an action.
+
+```sh
+swift run cuefin-probe ollama --guide Tests/Fixtures/travel.jpg
+```
+
+The Share control is near `(707, 131)` on the normalized 0–1000 canvas. Look for a point near those coordinates. An empty marks array means the model supplied no valid drawing. This tests the model alone, before any local OCR refinement.
+
 The text probe asks for the single word “Ready”. The image probe asks for a one-sentence description. Read the actual answer to assess quality. A zero exit code means a response was decoded. The GUI does not import these environment variables.
 
 For a hosted test in Bash, prompt for the key so its value stays out of shell history. In a fresh shell, first build the probe without the key. Keep shell tracing off.

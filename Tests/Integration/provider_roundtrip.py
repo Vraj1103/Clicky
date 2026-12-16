@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the compiled client through TCP. No accounts or external network access needed."""
+import base64
 import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -11,6 +12,8 @@ from threading import Thread
 ROOT = Path(__file__).resolve().parents[2]
 PROBE = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / ".build" / "debug" / "cuefin-probe"
 ANSWER = "Ready 🐟"
+PICTURE = ROOT / "Tests" / "Fixtures" / "travel.jpg"
+GUIDE = "Click Share." + '<cue>{"marks":[{"type":"point","screen":1,"x":707,"y":131,"label":"Share"}]}</cue>'
 PROVIDERS = {
     "openAI": "chat/completions",
     "compatible": "chat/completions",
@@ -63,9 +66,29 @@ class Fixture(BaseHTTPRequestHandler):
         else:
             assert self.headers["Authorization"] == "Bearer " + SECRET
         assert path == self.path, (path, self.path)
-        assert b"Reply with the single word Ready" in data
+        guide = b"Where do I click to share this document?" in data
+        if guide:
+            assert b"Image 1. Top left (0,0)" in data
+            if provider == "ollama":
+                encoded = body["messages"][-1]["images"][0]
+            elif provider == "anthropic":
+                encoded = body["messages"][-1]["content"][1]["source"]["data"]
+            elif provider == "gemini":
+                encoded = body["contents"][-1]["parts"][1]["inlineData"]["data"]
+            elif provider == "responses":
+                encoded = body["input"][-1]["content"][1]["image_url"].split(",", 1)[1]
+            else:
+                encoded = body["messages"][-1]["content"][1]["image_url"]["url"].split(",", 1)[1]
+            assert base64.b64decode(encoded, validate=True) == PICTURE.read_bytes()
+        else:
+            assert b"Reply with the single word Ready" in data
+            assert b"data:image" not in data and b"inlineData" not in data and b'"images"' not in data
         content_type = "application/json"
-        pieces = ["Ready ", "🐟"] if stream else [ANSWER]
+        answer = GUIDE if guide else ANSWER
+        pieces = [answer]
+        if stream:
+            split = len("Click Share.<cu") if guide else len("Ready ")
+            pieces = [answer[:split], answer[split:]]
         if provider == "ollama":
             events = [{"message": {"content": t}, "done": t == pieces[-1]} for t in pieces]
             if stream:
@@ -78,13 +101,13 @@ class Fixture(BaseHTTPRequestHandler):
                 events = [{"type": "response.output_text.delta", "delta": t} for t in pieces]
                 events.append({"type": "response.completed"})
             else:
-                events = [{"output": [{"content": [{"type": "output_text", "text": ANSWER}]}]}]
+                events = [{"output": [{"content": [{"type": "output_text", "text": answer}]}]}]
         elif provider == "anthropic":
             if stream:
                 events = [{"type": "content_block_delta", "delta": {"type": "text_delta", "text": t}} for t in pieces]
                 events.append({"type": "message_stop"})
             else:
-                events = [{"content": [{"type": "text", "text": ANSWER}]}]
+                events = [{"content": [{"type": "text", "text": answer}]}]
         else:
             events = [{"choices": [{"delta" if stream else "message": {"content": t}}]} for t in pieces]
             if stream:
@@ -103,19 +126,27 @@ class Fixture(BaseHTTPRequestHandler):
             self.wfile.flush()
 
 
-def run(port, provider, streaming=True):
+def run(port, provider, streaming=True, guide=False):
     env = dict(os.environ, CUEFIN_KEY=SECRET, CUEFIN_BASE_URL=f"http://127.0.0.1:{port}/{provider}",
                CUEFIN_MODEL="test-model", CUEFIN_STREAM=str(int(streaming)))
     args = [str(PROBE), provider if provider in PROVIDERS else "compatible"]
+    if guide:
+        args.extend(["--guide", str(PICTURE)])
     result = subprocess.run(args, cwd=ROOT, capture_output=True, text=True, env=env, timeout=15)
     assert SECRET not in result.stderr + result.stdout
     assert not failures, failures
-    if provider in PROVIDERS:
+    if guide:
+        assert result.returncode == 0, result
+        report = json.loads(result.stdout)
+        assert report == {"answer": "Click Share.", "marks": [
+            {"type": "point", "screen": 1, "x": 707, "y": 131, "label": "Share"}
+        ]}, report
+    elif provider in PROVIDERS:
         assert result.returncode == 0 and result.stdout.strip() == ANSWER, (provider, result)
     else:
         expected = "429" if provider == "error" else "Redirect blocked"
         assert result.returncode == 1 and expected in result.stderr, result
-    print("✓", provider, "stream" if streaming else "JSON")
+    print("✓", provider, "stream" if streaming else "JSON", "guide" if guide else "text")
 
 
 if __name__ == "__main__":
@@ -125,8 +156,9 @@ if __name__ == "__main__":
             for name in PROVIDERS:
                 for enabled in (True, False):
                     run(server.server_port, name, enabled)
+                    run(server.server_port, name, enabled, guide=True)
             run(server.server_port, "redirect")
             run(server.server_port, "error")
-            assert len(requests) == len(PROVIDERS) * 2 + 2
+            assert len(requests) == len(PROVIDERS) * 4 + 2
         finally:
             server.shutdown()

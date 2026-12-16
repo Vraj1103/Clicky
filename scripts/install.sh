@@ -16,12 +16,18 @@ if [[ -e "$target/Cuefin.app" || -L "$target/Cuefin.app" ]]; then
     fi
 fi
 stage="$(mktemp -d "$target/.cuefin-install.XXXXXX")"
-trap 'rm -rf "$stage"' EXIT
+cleanup_installation() {
+    if [[ -e "$stage/old.app" && ! -e "$target/Cuefin.app" ]]; then
+        if ! mv "$stage/old.app" "$target/Cuefin.app"; then
+            echo "Could not restore the previous app. It remains in $stage/old.app." >&2
+            return 1
+        fi
+    fi
+    rm -rf "$stage"
+}
+trap cleanup_installation EXIT
 ditto "$app" "$stage/Cuefin.app"
 codesign --verify --strict "$stage/Cuefin.app"
 if [[ -e "$target/Cuefin.app" ]]; then mv "$target/Cuefin.app" "$stage/old.app"; fi
-if ! mv "$stage/Cuefin.app" "$target/Cuefin.app"; then
-    if [[ -e "$stage/old.app" ]]; then mv "$stage/old.app" "$target/Cuefin.app"; fi
-    exit 1
-fi
+mv "$stage/Cuefin.app" "$target/Cuefin.app"
 echo "Installed $target/Cuefin.app. Use 'open ~/Applications/Cuefin.app' to launch."

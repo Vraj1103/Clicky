@@ -53,7 +53,11 @@ extension Companion {
             }
             areas = try selectAreas(settings.sharing, region)
         }
-        let target = targetApp()
+        let target = interaction == .agent ? targetApp() : nil
+        if interaction == .agent, target?.allowed(excluding: settings.excludedBundleIDs) != true {
+            throw AppIssue("Leave an eligible target app in front, or switch to Guide. No screen was shared.")
+        }
+        let focus = target.flatMap { actions.focus(in: $0, excluded: settings.excludedBundleIDs) }
         let capturedAt = ContinuousClock.now
         if !areas.isEmpty { phase = .capturing }
         let captures = try await reader.capture(areas, excluding: settings.excludedBundleIDs, sample: interaction == .agent)
@@ -87,9 +91,19 @@ extension Companion {
                       let frame = captures.first(where: { $0.area.index == action.screen }),
                       let sample = frame.sample, frame.area.stillConnected {
                 let candidate = ReviewTicket(action: action, app: target, area: frame.area, scene: sample,
-                                             capturedAt: capturedAt, step: step, goal: goal)
-                if !candidate.expired { ticket = candidate }
-                else { notice = "The screenshot expired before review. Ask again for a fresh step." }
+                                             capturedAt: capturedAt, step: step, goal: goal, focus: focus)
+                if candidate.expired {
+                    notice = "The screenshot expired before review. Ask again for a fresh step."
+                } else if action.type == .key || action.type == .type {
+                    if let focus, frame.area.frame.contains(focus.frame),
+                       action.type != .type || focus.selection?.length == 0,
+                       let current = actions.focus(in: target, excluded: settings.excludedBundleIDs),
+                       focus.matches(current) {
+                        ticket = candidate
+                    } else {
+                        notice = "No safe keyboard target. Focus an empty selection inside the shared area, check Accessibility and try again."
+                    }
+                } else { ticket = candidate }
             } else {
                 notice = "No eligible target app. Leave the intended app in front and ask again."
             }
@@ -109,6 +123,7 @@ extension Companion {
             route = .chat
             showPanel?()
         }
+        if ticket == nil && drawing != nil && panelVisible() { showPanel?() }
         if spoken {
             phase = .speaking
             do { try await narrator.finish(reply.text, preferences: settings) }
@@ -174,7 +189,8 @@ extension Companion {
                 }
                 let check = try await reader.capture([ticket.area], excluding: excluded, sample: true)
                 try ensureCurrent(id)
-                guard let sample = check.first?.sample, ticket.scene.resembles(sample, near: ticket.action.location),
+                guard !ticket.expired, ticket.area.stillConnected,
+                      let sample = check.first?.sample, ticket.scene.resembles(sample, near: ticket.action.location),
                       targetApp() == ticket.app else {
                     throw AppIssue("The screen changed. No action taken. Ask for a fresh step.")
                 }

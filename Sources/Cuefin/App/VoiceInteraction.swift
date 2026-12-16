@@ -9,7 +9,9 @@ extension Companion {
         let id = begin(suppressShortcut: !held)
         awaitingRelease = held
         dictating = dictation
-        dictationTarget = dictation ? target : nil
+        if dictation, let target, let focus = actions.focus(in: target, excluded: preferences.excludedBundleIDs) {
+            dictationTarget = (target, focus)
+        }
         phase = .listening
         do {
             try microphone.start(preferences: preferences, level: { [weak self] value in
@@ -49,8 +51,10 @@ extension Companion {
                         phase = .ready
                     }
                     do {
-                        guard let target = dictationTarget else { throw AppIssue("No active text field.") }
-                        try actions.insert(text, into: target, excluded: preferences.excludedBundleIDs)
+                        guard let target = dictationTarget else {
+                            throw AppIssue("Select a supported text field and allow Accessibility in Privacy. You can copy your words below.")
+                        }
+                        try actions.insert(text, into: target.app, focus: target.focus, excluded: preferences.excludedBundleIDs)
                         caption = "Dictation inserted"
                         expireDisplay()
                     } catch {

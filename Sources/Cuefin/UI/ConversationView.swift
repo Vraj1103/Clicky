@@ -160,7 +160,9 @@ struct ActionCard: View {
                 Text("Display \(ticket.area.index) · \(Int(target.x - ticket.area.display.minX)), \(Int(ticket.area.display.maxY - target.y)) pt from top left")
                     .font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
             }
-            Text("Approval runs only this step, then shares a fresh screenshot with your model. Check the target first.")
+            Text(ticket.step == ReviewTicket.stepLimit
+                 ? "Approval runs this final step and stops. Check the target first."
+                 : "Approval runs only this step, then shares a fresh screenshot of this area with your model. Check the target first.")
                 .footnoteStyle()
             HStack {
                 Button("Decline") { model.decline() }.buttonStyle(Quiet())

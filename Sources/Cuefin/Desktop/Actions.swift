@@ -25,6 +25,17 @@ struct TargetApp: Equatable {
     }
 }
 
+/// A local identity check. Never read field contents to identify a target.
+struct FieldFocus {
+    let element: AXUIElement
+    let frame: CGRect
+    let selection: NSRange?
+
+    func matches(_ other: FieldFocus) -> Bool {
+        CFEqual(element, other.element) && frame.equalTo(other.frame) && selection == other.selection
+    }
+}
+
 struct ReviewTicket: Identifiable {
     static let stepLimit = 8
     let id = UUID()
@@ -35,6 +46,7 @@ struct ReviewTicket: Identifiable {
     let capturedAt: ContinuousClock.Instant
     let step: Int
     let goal: String
+    var focus: FieldFocus?
 
     var marker: Mark? {
         guard let p = action.location else { return nil }
@@ -47,7 +59,8 @@ struct ReviewTicket: Identifiable {
 @MainActor
 protocol DesktopActing {
     func perform(_ ticket: ReviewTicket, excluded: Set<String>) throws
-    func insert(_ text: String, into app: TargetApp, excluded: Set<String>) throws
+    func focus(in app: TargetApp, excluded: Set<String>) -> FieldFocus?
+    func insert(_ text: String, into app: TargetApp, focus: FieldFocus, excluded: Set<String>) throws
 }
 
 /// An intentionally narrow actuation surface. The model cannot request raw key codes, paths,
@@ -71,6 +84,7 @@ struct MacActions: DesktopActing {
             var hit: AXUIElement?
             let result = AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &hit)
             guard result == .success, let hit, belongs(hit, to: ticket.app), !isSecure(hit) else { throw changed }
+            guard TargetApp.current == ticket.app else { throw changed }
             if action.type == .click {
                 guard let down = CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown,
                                          mouseCursorPosition: point, mouseButton: .left),
@@ -91,12 +105,14 @@ struct MacActions: DesktopActing {
                 event.post(tap: .cghidEventTap)
             }
         case .type:
-            guard let text = action.text else { throw unsupported }
-            try insert(text, into: ticket.app, excluded: excluded)
+            guard let text = action.text, let saved = ticket.focus,
+                  ticket.area.frame.contains(saved.frame), saved.selection?.length == 0 else { throw unsupported }
+            try insert(text, into: ticket.app, focus: saved, excluded: excluded)
         case .key:
             let codes: [Proposal.Key: CGKeyCode] = [.tab: 48, .escape: 53, .left: 123, .right: 124, .down: 125, .up: 126]
             guard let key = action.key, let code = codes[key],
-                  let focused = focusedElement(ticket.app), !isSecure(focused),
+                  let saved = ticket.focus, ticket.area.frame.contains(saved.frame),
+                  let current = focus(in: ticket.app, excluded: excluded), saved.matches(current),
                   let down = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: true),
                   let up = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: false)
             else { throw changed }
@@ -107,9 +123,36 @@ struct MacActions: DesktopActing {
         }
     }
 
-    func insert(_ text: String, into app: TargetApp, excluded: Set<String>) throws {
+    func focus(in app: TargetApp, excluded: Set<String>) -> FieldFocus? {
+        guard (try? check(app, excluded: excluded)) != nil,
+              let element = focusedElement(app), !isSecure(element),
+              let primary = NSScreen.screens.first else { return nil }
+        func value(_ key: String) -> AXValue? {
+            guard let result = attribute(element, key),
+                  CFGetTypeID(result) == AXValueGetTypeID() else { return nil }
+            return (result as! AXValue)
+        }
+        var position = CGPoint.zero
+        var size = CGSize.zero
+        var range = CFRange()
+        guard let point = value(kAXPositionAttribute), AXValueGetValue(point, .cgPoint, &position),
+              let bounds = value(kAXSizeAttribute), AXValueGetValue(bounds, .cgSize, &size),
+              size.width > 0, size.height > 0 else { return nil }
+        let frame = CGRect(x: position.x, y: primary.frame.maxY - position.y - size.height,
+                           width: size.width, height: size.height)
+        var selection: NSRange?
+        if let selected = value(kAXSelectedTextRangeAttribute), AXValueGetValue(selected, .cfRange, &range),
+           range.location >= 0, range.length >= 0 {
+            selection = NSRange(location: range.location, length: range.length)
+        }
+        return FieldFocus(element: element, frame: frame, selection: selection)
+    }
+
+    func insert(_ text: String, into app: TargetApp, focus saved: FieldFocus, excluded: Set<String>) throws {
         try check(app, excluded: excluded)
-        guard let element = focusedElement(app), !isSecure(element),
+        guard let current = focus(in: app, excluded: excluded), saved.matches(current) else { throw changed }
+        let element = current.element
+        guard !isSecure(element),
               let role = attribute(element, kAXRoleAttribute) as? String,
               [kAXTextAreaRole, kAXTextFieldRole, kAXComboBoxRole].contains(role)
         else { throw unsupported }

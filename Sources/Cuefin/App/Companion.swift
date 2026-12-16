@@ -93,7 +93,7 @@ final class Companion: ObservableObject {
     var fade: Task<Void, Never>?
     var generation = UUID()
     var awaitingRelease = false
-    var dictationTarget: TargetApp?
+    var dictationTarget: (app: TargetApp, focus: FieldFocus)?
     var lastDrawings: [UUID: Drawing] = [:]
 
     init(preferences: Preferences = Preferences.load(), secrets: any SecretStore = KeychainStore(),
@@ -104,7 +104,13 @@ final class Companion: ObservableObject {
         self.preferences = preferences
         self.secrets = secrets
         self.defaults = defaults
-        self.archive = ChatArchive(store: secrets)
+        if defaults == nil {
+            // Isolated previews and tests must never modify the user's real history.
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            self.archive = ChatArchive(store: secrets, folder: folder)
+        } else {
+            self.archive = ChatArchive(store: secrets)
+        }
         self.route = preferences.onboarded ? .chat : .welcome
         self.conversation = Conversation(destination: preferences.model.credentialAccount ?? "unconfigured")
         self.reader = reader ?? DesktopCapture()
@@ -238,6 +244,7 @@ final class Companion: ObservableObject {
             return
         }
         drawing = Drawing(marks: saved.marks, areas: saved.areas)
+        if panelVisible() { showPanel?() }
         expireDisplay()
     }
 

@@ -2,7 +2,7 @@ import CuefinCore
 import Foundation
 
 /// Tests a provider without loading Keychain, audio, or screen capture. Secrets are never read
-/// from command line arguments. An image is sent only with an explicit --image or --guide argument.
+/// from command line arguments. Images are sent only with an explicit image argument.
 @main
 struct Probe {
     private struct GuideResult: Encodable {
@@ -14,7 +14,8 @@ struct Probe {
         let env = ProcessInfo.processInfo.environment
         guard let name = CommandLine.arguments.dropFirst().first, let provider = Provider(rawValue: name) else {
             let choices = Provider.allCases.map(\.rawValue).joined(separator: " | ")
-            print("Usage: swift run cuefin-probe [\(choices)] [--image test.jpg | --guide travel.jpg]")
+            print("Usage: swift run cuefin-probe [\(choices)] [--image test.jpg | --guide travel.jpg | --ask frame.jpg]")
+            print("With --ask, provide one line of question text on standard input.")
             print("Environment: CUEFIN_KEY, CUEFIN_BASE_URL, CUEFIN_MODEL, CUEFIN_STREAM=0")
             exit(64)
         }
@@ -27,14 +28,22 @@ struct Probe {
         do {
             var input = ModelInput(question: "Reply with the single word Ready.")
             let flags = Array(CommandLine.arguments.dropFirst(2))
-            let guide = flags.first == "--guide"
+            let ask = flags.first == "--ask"
+            let guide = flags.first == "--guide" || ask
             if !flags.isEmpty {
                 guard flags.count == 2, guide || flags[0] == "--image",
                       let jpeg = try? Data(contentsOf: URL(fileURLWithPath: flags[1]), options: .mappedIfSafe),
                       jpeg.starts(with: [0xff, 0xd8, 0xff]) else { throw CuefinError.invalidImage }
-                let question = guide
-                    ? "Where do I click to share this document? Point to the center of the Share control with a labeled point in the cue."
-                    : "Describe the main subject of this image in one short sentence."
+                let question: String
+                if ask {
+                    guard let line = readLine()?.trimmingCharacters(in: .whitespacesAndNewlines),
+                          !line.isEmpty, line.count <= 12000 else { throw CuefinError.invalidInput }
+                    question = line
+                } else if guide {
+                    question = "Where do I click to share this document? Point to the center of the Share control with a labeled point in the cue."
+                } else {
+                    question = "Describe the main subject of this image in one short sentence."
+                }
                 input = ModelInput(question: question, images: [ScreenImage(index: 1, jpeg: jpeg)])
             }
             let reply = try await model.answer(input)

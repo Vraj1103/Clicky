@@ -140,6 +140,31 @@ final class Companion: ObservableObject {
         focusRequest = UUID()
     }
 
+    /// An explicit menu choice opens the public video in the user's browser.
+    /// Keep the current capture choice and leave the question as an editable draft.
+    func tryVideoExample(open: (URL) -> Bool) {
+        guard preferences.onboarded, !paused, !isBusy, review == nil else { return }
+        defer { showPanel?() }
+        guard !preferences.model.textOnly else {
+            notice = "Choose a vision model in Settings to ask about a video frame."
+            return
+        }
+        guard compose.trimmed.isEmpty, recoveryText.isEmpty else {
+            notice = "Finish or clear your current draft before trying the YouTube example."
+            return
+        }
+        guard let url = URL(string: "https://www.youtube.com/watch?v=RrkH0jfX-4Y&t=258s"), open(url) else {
+            notice = "Couldn’t open the NASA video in your browser."
+            return
+        }
+        mode = .guide
+        route = .chat
+        pinned = true
+        errorMessage = nil
+        compose = "What kind of jet is this, and what is it carrying?"
+        notice = "Pause at 4:24. Choose Select area, send your question, then drag around the video, title and description. Cuefin uses a snapshot without video audio."
+    }
+
     func togglePause() {
         cancel()
         paused.toggle()

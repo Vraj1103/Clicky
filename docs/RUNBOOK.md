@@ -101,6 +101,10 @@ Drag the Cuefin name or the small bar at the top of the panel to move it. Drag a
 
 Cuefin saves your placement on this Mac. If you disconnect a monitor or change resolution, the panel fits inside the available display. Right-click the menu-bar icon and choose **Reset Window Layout** to restore automatic placement and the default size. A position you set takes priority over automatically moving the panel out of the way of a drawing.
 
+### YouTube question
+
+Choose **Try a YouTube question…** from the menu-bar icon’s right-click menu. This opens NASA’s public video in the default browser and puts an editable draft in a pinned panel. The browser contacts YouTube. Cuefin waits for you to send the question. [Follow the video walkthrough](FLIGHT.md) to compare the impact of selecting the title and description with the frame.
+
 ### Guide and Agent
 
 Guide is the default. It provides explanations and drawings. Click **Show drawing** on an answer to replay its geometry during the current session. A replay can be stale if the underlying window moved. New screen questions refresh the image.

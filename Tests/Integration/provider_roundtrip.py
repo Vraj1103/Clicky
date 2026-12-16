@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[2]
 PROBE = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / ".build" / "debug" / "cuefin-probe"
 ANSWER = "Ready 🐟"
 PICTURE = ROOT / "Tests" / "Fixtures" / "travel.jpg"
+FLIGHT = ROOT / "Tests" / "Fixtures" / "endeavour-context.jpg"
+EXAMPLE = json.loads((ROOT / "docs/evidence/flight.json").read_text(encoding="utf-8"))["context"][0]
 GUIDE = "Click Share." + '<cue>{"marks":[{"type":"point","screen":1,"x":707,"y":131,"label":"Share"}]}</cue>'
 PROVIDERS = {
     "openAI": "chat/completions",
@@ -66,8 +68,9 @@ class Fixture(BaseHTTPRequestHandler):
         else:
             assert self.headers["Authorization"] == "Bearer " + SECRET
         assert path == self.path, (path, self.path)
+        flight = EXAMPLE["question"].encode() in data
         guide = b"Where do I click to share this document?" in data
-        if guide:
+        if guide or flight:
             assert b"Image 1. Top left (0,0)" in data
             if provider == "ollama":
                 encoded = body["messages"][-1]["images"][0]
@@ -79,12 +82,12 @@ class Fixture(BaseHTTPRequestHandler):
                 encoded = body["input"][-1]["content"][1]["image_url"].split(",", 1)[1]
             else:
                 encoded = body["messages"][-1]["content"][1]["image_url"]["url"].split(",", 1)[1]
-            assert base64.b64decode(encoded, validate=True) == PICTURE.read_bytes()
+            assert base64.b64decode(encoded, validate=True) == (FLIGHT if flight else PICTURE).read_bytes()
         else:
             assert b"Reply with the single word Ready" in data
             assert b"data:image" not in data and b"inlineData" not in data and b'"images"' not in data
         content_type = "application/json"
-        answer = GUIDE if guide else ANSWER
+        answer = EXAMPLE["response"]["answer"] if flight else (GUIDE if guide else ANSWER)
         pieces = [answer]
         if stream:
             split = len("Click Share.<cu") if guide else len("Ready ")
@@ -149,6 +152,24 @@ def run(port, provider, streaming=True, guide=False):
     print("✓", provider, "stream" if streaming else "JSON", "guide" if guide else "text")
 
 
+def ask_about_video(port):
+    env = dict(os.environ, CUEFIN_KEY=SECRET, CUEFIN_BASE_URL=f"http://127.0.0.1:{port}/compatible",
+               CUEFIN_MODEL="test-model", CUEFIN_STREAM="1")
+    command = [str(PROBE), "compatible", "--ask", str(FLIGHT)]
+    count = len(requests)
+    for prompt in ["", "   \n", "x" * 12001]:
+        invalid = subprocess.run(command, input=prompt, cwd=ROOT, capture_output=True, text=True,
+                                 env=env, timeout=15)
+        assert invalid.returncode != 0 and len(requests) == count, invalid
+    result = subprocess.run(command, input=EXAMPLE["question"] + "\n", cwd=ROOT,
+                            capture_output=True, text=True, env=env, timeout=15)
+    assert not failures, failures
+    assert result.returncode == 0, result
+    assert json.loads(result.stdout) == EXAMPLE["response"]
+    assert len(requests) == count + 1
+    print("✓ compatible stream question about a video frame")
+
+
 if __name__ == "__main__":
     with ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server:
         Thread(target=server.serve_forever, daemon=True).start()
@@ -159,6 +180,7 @@ if __name__ == "__main__":
                     run(server.server_port, name, enabled, guide=True)
             run(server.server_port, "redirect")
             run(server.server_port, "error")
-            assert len(requests) == len(PROVIDERS) * 4 + 2
+            ask_about_video(server.server_port)
+            assert len(requests) == len(PROVIDERS) * 4 + 3
         finally:
             server.shutdown()

@@ -174,6 +174,9 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
             if model.canCancel { add("Stop and clear", #selector(stop)) }
             if model.preferences.onboarded {
                 add(model.paused ? "Resume Cuefin" : "Pause Cuefin", #selector(togglePause))
+                if !model.paused && !model.isBusy && model.review == nil {
+                    add("Try a YouTube question…", #selector(exampleQuestion))
+                }
                 add("Settings…", #selector(openSettings))
             }
             add("Reset Window Layout", #selector(restoreLayout))
@@ -186,6 +189,7 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
     @objc private func openPanel() { show() }
     @objc private func togglePause() { model.togglePause() }
     @objc private func openSettings() { model.settings(.general) }
+    @objc private func exampleQuestion() { model.tryVideoExample { NSWorkspace.shared.open($0) } }
     @objc private func stop() { model.cancel() }
     @objc private func quit() { NSApplication.shared.terminate(nil) }
 

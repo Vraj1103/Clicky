@@ -1,0 +1,42 @@
+{
+  "model": "Qwen3-VL-2B-Instruct-Q8_0",
+  "time": 264,
+  "source": "https://www.youtube.com/watch?v=RrkH0jfX-4Y&t=264s",
+  "context": [
+    {
+      "question": "What kind of jet is this, and what is it carrying?",
+      "response": {
+        "answer": "This is a NASA 747 Shuttle Carrier Aircraft, and it is carrying the space shuttle Endeavour.",
+        "marks": []
+      }
+    },
+    {
+      "question": "Where was the jet headed, and when did this flight happen?",
+      "response": {
+        "answer": "The jet was headed to Los Angeles, and the flight happened on September 21, 2012.",
+        "marks": []
+      }
+    },
+    {
+      "question": "Could that shuttle fly to another city on its own? Keep it short.",
+      "response": {
+        "answer": "No, the shuttle would need a carrier aircraft to fly to another city.",
+        "marks": []
+      }
+    },
+    {
+      "question": "What’s on top of this jet and why is it there? Explain in two short sentences.",
+      "response": {
+        "answer": "The space shuttle Endeavour is on top of the jet. It is there to be carried to Los Angeles for a public viewing.",
+        "marks": []
+      }
+    }
+  ],
+  "frameOnly": {
+    "question": "What’s on top of this jet and why is it there? Explain in two short sentences.",
+    "response": {
+      "answer": "The jet is a space shuttle, and it's there to carry astronauts on a space mission. It's attached to the top of the aircraft for safety and to allow the shuttle to be launched and landed safely.",
+      "marks": []
+    }
+  }
+}

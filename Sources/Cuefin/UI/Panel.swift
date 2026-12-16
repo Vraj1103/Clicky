@@ -221,7 +221,7 @@ struct Composer: View {
                         .textFieldStyle(.plain).font(.system(size: 15))
                         .focused($focused).lineLimit(1...5)
                         .padding(.horizontal, 5).padding(.top, 5)
-                        .onKeyPress(.return) { press in
+                        .onKeyPress(.return, phases: .down) { press in
                             if press.modifiers.contains(.shift) { return .ignored }
                             model.send(model.compose)
                             return .handled

@@ -80,6 +80,14 @@ swift run cuefin-probe ollama --guide Tests/Fixtures/travel.jpg
 
 The Share control is near `(707, 131)` on the normalized 0–1000 canvas. Look for a point near those coordinates. An empty marks array means the model supplied no valid drawing. This tests the model alone, before any local OCR refinement.
 
+For a repeatable distance check, pipe the probe’s JSON into the optional scorer. It only reads standard input and prints the distance from the target. This is one test document. Successful pointing here does not guarantee accuracy in other apps.
+
+```sh
+swift run cuefin-probe ollama --guide Tests/Fixtures/travel.jpg | python3 scripts/check-point.py
+```
+
+The scorer returns 0 if the center of the Share control is inside a 21-pixel ring around the first point, 1 for a missed or missing point, and 2 for an unreadable report.
+
 The text probe asks for the single word “Ready”. The image probe asks for a one-sentence description. Read the actual answer to assess quality. A zero exit code means a response was decoded. The GUI does not import these environment variables.
 
 For a hosted test in Bash, prompt for the key so its value stays out of shell history. In a fresh shell, first build the probe without the key. Keep shell tracing off.

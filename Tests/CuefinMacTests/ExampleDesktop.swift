@@ -30,6 +30,20 @@ struct ExampleDesktop: View {
         .environment(\.colorScheme, .light)
     }
 
+    // A window deliberately offset from the top right. This input has no arrows or chat panel.
+    // The toolbar center for Share is (48 + 631, 62 + 30) within the 960 by 704 desktop.
+    var visionFixture: some View {
+        ZStack(alignment: .topLeading) {
+            LinearGradient(colors: [Color(red: 0.74, green: 0.85, blue: 1),
+                                    Color(red: 0.89, green: 0.83, blue: 1)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            exampleDocument.frame(width: 665, height: 585).background(.white)
+                .clipShape(RoundedRectangle(cornerRadius: 19))
+                .shadow(color: Color.indigo.opacity(0.15), radius: 22, y: 12)
+                .offset(x: 48, y: 62)
+        }.frame(width: 960, height: 704)
+    }
+
     private var exampleDocument: some View {
         VStack(spacing: 0) {
             HStack(spacing: 9) {

@@ -32,7 +32,14 @@ final class RenderTests: XCTestCase {
             let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
             XCTAssertGreaterThan(png.count, 5000, name)
             XCTAssertEqual(host.bounds.width, width, accuracy: 1)
-            if let directory { try png.write(to: directory.appendingPathComponent(name + ".png")) }
+            if let directory {
+                if name == "travel" {
+                    let jpeg = try XCTUnwrap(bitmap.representation(using: .jpeg, properties: [.compressionFactor: 0.9]))
+                    try jpeg.write(to: directory.appendingPathComponent("travel.jpg"))
+                } else {
+                    try png.write(to: directory.appendingPathComponent(name + ".png"))
+                }
+            }
             window.close()
         }
 
@@ -58,6 +65,7 @@ final class RenderTests: XCTestCase {
         let drawing = Drawing(marks: [mark], areas: [area])
         model.drawing = drawing
         try render(ExampleDesktop(model: model, drawing: drawing), "guide", width: 1210, height: 730)
+        try render(ExampleDesktop(model: model, drawing: drawing).visionFixture, "travel", width: 960, height: 704)
         model.drawing = nil
         let parsed = try Guidance.parse(#"Check it.<cue>{"action":{"type":"click","screen":1,"x":935,"y":148}}</cue>"#,
                                         screens: [1], mode: .agent)

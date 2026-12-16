@@ -1,0 +1,12 @@
+{
+  "answer" : "Click the Share button in the top right corner of the window.",
+  "marks" : [
+    {
+      "label" : "Share",
+      "screen" : 1,
+      "type" : "point",
+      "x" : 710,
+      "y" : 125
+    }
+  ]
+}

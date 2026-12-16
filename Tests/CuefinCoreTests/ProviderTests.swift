@@ -11,6 +11,14 @@ import FoundationNetworking
 final class ProviderTests: XCTestCase {
     typealias Object = [String: Any]
 
+    func testLoopbackModelCanLoadOnCPU() throws {
+        let input = ModelInput(question: "Ready?")
+        let local = try ProviderRequest.make(configuration: Provider.ollama.defaults, key: "", input: input)
+        let hosted = try ProviderRequest.make(configuration: Provider.openAI.defaults, key: "test", input: input)
+        XCTAssertEqual(local.timeoutInterval, 300)
+        XCTAssertEqual(hosted.timeoutInterval, 90)
+    }
+
     func testMultimodalRequestsAndHeaders() throws {
         let image = ScreenImage(index: 2, jpeg: Data([1, 2, 3, 4, 5, 6]), cursor: .init(x: 240, y: 850))
         let input = ModelInput(question: "Where is sharing?", history: [Exchange(question: "First?", answer: "Yes.")],

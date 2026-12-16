@@ -65,7 +65,9 @@ public enum ProviderRequest {
             messages.append(user)
             body = ["model": model, "messages": messages, "stream": stream, "options": ["num_predict": 4096]]
         }
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 90)
+        // Cold-starting a local vision model or encoding a large image on CPU can take minutes.
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData,
+                                 timeoutInterval: endpoint.isLoopback ? 300 : 90)
         request.httpMethod = "POST"
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")

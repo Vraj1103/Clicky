@@ -20,6 +20,8 @@ Use your own API key or a local model. **No Cuefin account, hosted proxy, subscr
 
 *Native panel and overlay rendered with an example response and a fictional document. Pointing accuracy depends on the vision model.*
 
+[See the test evidence](docs/VERIFICATION.md) · [Read the runbook](docs/RUNBOOK.md)
+
 ## Run on a Mac
 
 Requires macOS 14.2 or newer, Apple Silicon or Intel, and a recent Xcode or Command Line Tools installation with Swift 5.10+ and the macOS SDK. Use `xcode-select --install` if developer tools are missing.

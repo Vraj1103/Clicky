@@ -1,0 +1,54 @@
+# Verify Cuefin
+
+[Mac and Linux CI](https://github.com/Vraj1103/Clicky/actions/workflows/verify.yml) · [Local vision result](evidence/qwen3-vl.json) · [Input image](../Tests/Fixtures/travel.jpg) · [Manual acceptance checklist](RUNBOOK.md#manual-mac-acceptance-checklist)
+
+## What ran on a Mac
+
+The [verification run for 6f199ac](https://github.com/Vraj1103/Clicky/actions/runs/49716223526) passed on Apple Silicon, Intel and Linux. Both Mac jobs ran 50 Swift tests each. They also ran a separate loopback HTTP suite, built the release app, verified the signature and unpacked ZIP, and launched the actual menu bar, welcome panel and chat. A temporary home directory exercised installation, replacement and a conflicting app name. Subsequent changes can increase the test count. See the latest workflow for the revision you plan to use.
+
+- [Keychain integration](../Tests/CuefinMacTests/PrivacyTests.swift) writes and updates synthetic credentials on the macOS login keychain. Reset removes all matching entries while preserving an unrelated service.
+- [Screen to drawing](../Tests/CuefinMacTests/ScreenToDrawingTests.swift) feeds a fictional document through the native JPEG encoder, request builder, simulated response, parser and real click-through panel. It checks pointer placement and replay.
+- [Action review](../Tests/CuefinMacTests/ReviewTests.swift) simulates app and image changes to verify that stale or repeated approvals cannot dispatch another action.
+- [UI rendering](../Tests/CuefinMacTests/RenderTests.swift) uses SwiftUI and AppKit on Mac runners with invented data. The README images come from these renders.
+- [HTTP tests](../Tests/Integration/provider_roundtrip.py) run the compiled probe against a loopback server. Eight provider profiles, two response modes and two input types give 32 combinations, plus a blocked redirect and a redacted rate-limit error. These tests do not spend credits or establish access to any paid service.
+
+## A real local vision request
+
+The Swift client also sent the **unmarked** 960 × 704 document below to [Qwen3-VL-2B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF) through a local [llama.cpp b13335](https://github.com/ggml-org/llama.cpp/releases/tag/b13335) server on a Linux CPU. Streaming and plain JSON both produced the [same saved result](evidence/qwen3-vl.json). No OCR or Mac screen permission was used in this probe.
+
+![The unmarked test input, a travel document with a small Share control](../Tests/Fixtures/travel.jpg)
+
+The model answered “Click the Share button in the top right corner of the window.” It returned a point labelled Share at `(710, 125)` on a 0–1000 canvas. Converting it to image pixels gives `(681.6, 88.0)`. The [fixture](../Tests/CuefinMacTests/ExampleDesktop.swift) places the Share button at `(679, 92)`. The point is **4.8 pixels** from the center, inside the 21-pixel ring. This is a single example, not a general accuracy estimate.
+
+Run the scorer from the repository root to independently check the saved output. It needs Python 3 and no network.
+
+```sh
+python3 scripts/check-point.py < docs/evidence/qwen3-vl.json
+```
+
+To run inference again, use a local llama.cpp server with the model and matching vision projector from the Qwen repository. Substitute the paths on your computer. The model weights are not distributed with Cuefin.
+
+```sh
+llama-server -m Qwen3VL-2B-Instruct-Q8_0.gguf \
+  --mmproj mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf \
+  --host 127.0.0.1 --port 18299 --alias qwen3-vl \
+  -c 4096 -t 2 -tb 2 -np 1 --offline --temp 0 --no-warmup --no-webui
+```
+
+In a second terminal, from the repository root, run the following commands. For GUI use, choose **OpenAI compatible**, enter `http://127.0.0.1:18299/v1` and model ID `qwen3-vl`, then leave the key blank.
+
+```sh
+swift build -c release --product cuefin-probe
+for stream in 1 0; do
+  CUEFIN_KEY='' CUEFIN_BASE_URL=http://127.0.0.1:18299/v1 \
+    CUEFIN_MODEL=qwen3-vl CUEFIN_STREAM="$stream" \
+    .build/release/cuefin-probe compatible --guide Tests/Fixtures/travel.jpg \
+    | python3 scripts/check-point.py
+done
+```
+
+Model weights and machine performance can change the output and timing. The first run took about 70 seconds on a two-core CPU allocation. The local client allows 300 seconds between chunks on loopback and 90 seconds on hosted model connections.
+
+## What still needs a physical Mac
+
+The automated suite does not grant real Screen Recording, Microphone or Accessibility permissions. Test a real microphone, speakers, multiple monitors, third-party app controls and macOS prompts on a Mac before relying on those workflows. The packaged development build is ad hoc signed. Apple Developer ID distribution and notarization require a maintainer’s certificates and credentials. See the [runbook](RUNBOOK.md) for those steps.

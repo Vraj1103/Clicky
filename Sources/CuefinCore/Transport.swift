@@ -32,7 +32,7 @@ public struct PrivateHTTP: HTTPTransport {
             config.urlCredentialStorage = nil
             config.urlCache = nil
             config.requestCachePolicy = .reloadIgnoringLocalCacheData
-            config.timeoutIntervalForResource = 180
+            config.timeoutIntervalForResource = max(180, request.timeoutInterval * 2)
             let session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
             let task = session.dataTask(with: request)
             continuation.onTermination = { @Sendable _ in

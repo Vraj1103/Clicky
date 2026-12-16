@@ -46,12 +46,30 @@ final class RenderTests: XCTestCase {
         model.route = .chat
         try render(Panel(model: model), "chat")
         try render(Panel(model: model), "chat-dark", .dark)
+        let display = CGRect(x: 0, y: 0, width: 1210, height: 730)
+        let area = CaptureArea(index: 1, id: 0, display: display, frame: display, scale: 1)
+        let mark = Mark(type: .point, screen: 1, x: 1131.0 / 1.21, y: 108.0 / 0.73, label: "Share")
         model.record("How do I share a link to this document?",
             reply: Reply(text: "Click **Share** in the upper-right corner. Choose **Copy Link** to put the link on your clipboard.",
-                         marks: [Mark(type: .point, screen: 1, x: 900, y: 65, label: "Share")]), areas: [])
+                         marks: [mark]), areas: [area])
         model.suggestions = ["Who can open the link?", "How do I make it read-only?"]
         try render(Panel(model: model), "response")
         try render(Panel(model: model), "response-dark", .dark)
+        let drawing = Drawing(marks: [mark], areas: [area])
+        model.drawing = drawing
+        try render(ExampleDesktop(model: model, drawing: drawing), "guide", width: 1210, height: 730)
+        model.drawing = nil
+        let parsed = try Guidance.parse(#"Check it.<cue>{"action":{"type":"click","screen":1,"x":935,"y":148}}</cue>"#,
+                                        screens: [1], mode: .agent)
+        let pixels = [UInt8](repeating: 120, count: SceneSample.columns * SceneSample.rows)
+        let sample = try XCTUnwrap(SceneSample(pixels))
+        let app = TargetApp(pid: 1234, bundle: "com.example.trips", name: "Trip Notes")
+        model.mode = .agent
+        model.review = ReviewTicket(action: try XCTUnwrap(parsed.proposal), app: app, area: area,
+                                    scene: sample, capturedAt: .now, step: 1, goal: "Share a link")
+        try render(Panel(model: model), "review")
+        model.review = nil
+        model.mode = .guide
         model.route = .history
         try render(Panel(model: model), "history")
         model.route = .settings
@@ -59,5 +77,6 @@ final class RenderTests: XCTestCase {
             model.tab = tab
             try render(Panel(model: model), "settings-" + tab.rawValue)
         }
+        if let directory { try IconArtwork.write(to: directory.appendingPathComponent("icon.png")) }
     }
 }

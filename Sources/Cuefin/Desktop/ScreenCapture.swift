@@ -24,16 +24,21 @@ struct CaptureArea: Equatable, Sendable {
     let scale: CGFloat
     var canvas: CuefinCore.Canvas { .init(frame: frame) }
 
+    init(index: Int, id: CGDirectDisplayID, display: CGRect, frame: CGRect, scale: CGFloat) {
+        self.index = index
+        self.id = id
+        self.display = display
+        self.frame = frame
+        self.scale = scale
+    }
+
     @MainActor init(_ screen: NSScreen, index: Int, region: CGRect? = nil) throws {
         let frame = region?.integral ?? screen.frame
         guard screen.frame.contains(frame), frame.width >= 32, frame.height >= 32, screen.displayID != 0 else {
             throw AppIssue("Select an area at least 32 points wide and high.")
         }
-        self.index = index
-        self.id = screen.displayID
-        self.display = screen.frame
-        self.frame = frame
-        self.scale = screen.backingScaleFactor
+        self.init(index: index, id: screen.displayID, display: screen.frame,
+                  frame: frame, scale: screen.backingScaleFactor)
     }
 
     @MainActor var stillConnected: Bool {

@@ -48,7 +48,7 @@ final class OverlayController {
     private var timer: Timer?
     private var monitor: Any?
     private var position: CGPoint?
-    private var flight: (origin: CGPoint, end: CGPoint, start: TimeInterval)?
+    private var flight: PointerFlight?
     private var canCancel = false
     private var hoverStart: TimeInterval?
     private var didHover = false
@@ -139,7 +139,7 @@ final class OverlayController {
             updatePointer(mouse: mouse, time: now, screen: screen)
         } else { pointer.hide(); position = nil }
         showFeedback(screen)
-        let inFlight = flight.map { now - $0.start < 0.55 } ?? false
+        let inFlight = flight.map { now - $0.start < PointerFlight.duration } ?? false
         let moving = (showingCursor && (moved || inFlight)) || face.blink
         schedule(hertz: moving ? 60 : (showingCursor || model.isBusy || model.preferences.hoverNotch ? 24 : 10))
     }
@@ -167,7 +167,11 @@ final class OverlayController {
         let hasText = model.phase == .listening ? !model.currentQuestion.isEmpty : !model.caption.isEmpty
         if compact && hasText && model.preferences.showSubtitles {
             let width = min(640, frame.width - 32)
-            caption.show(at: CGRect(x: frame.midX - width/2, y: frame.minY + 22, width: width, height: 138).integral)
+            var rect = CGRect(x: frame.midX - width/2, y: frame.minY + 22, width: width, height: 138)
+            if let flight, rect.insetBy(dx: -30, dy: -35).contains(flight.target) {
+                rect.origin.y = frame.maxY - rect.height - (model.isBusy ? 80 : 22)
+            }
+            caption.show(at: rect.integral)
         } else { caption.hide() }
     }
 
@@ -181,17 +185,15 @@ final class OverlayController {
         if face.blink != blink { face.blink = blink }
         var point: CGPoint
         var bounds = screen.frame
+        let flipX = flight?.flipX ?? false
+        let flipY = flight?.flipY ?? false
+        if face.flipX != flipX { face.flipX = flipX }
+        if face.flipY != flipY { face.flipY = flipY }
         if let flight {
-            let factor = reduced ? 1 : min(1, max(0, (time - flight.start) / 0.55))
-            let t = 1 - pow(1 - factor, 3)
-            let dx = flight.end.x - flight.origin.x, dy = flight.end.y - flight.origin.y
-            point = CGPoint(x: flight.origin.x + dx * t,
-                            y: flight.origin.y + dy * t + min(105, hypot(dx, dy) * 0.22) * 4 * t * (1 - t))
-            if let targetArea = model.drawing?.areas.first(where: { $0.frame.contains(flight.end) }) {
-                bounds = targetArea.display
-            }
-            point.x += 27
-            point.y -= 27
+            point = flight.position(at: time, reduceMotion: reduced)
+            // Do not clamp to the destination display while the cursor is still crossing screens.
+            bounds = reduced || time >= flight.start + PointerFlight.duration
+                ? flight.display : screen.frame.union(flight.display)
         } else {
             let target = CGPoint(x: mouse.x + (mouse.x > bounds.maxX - 65 ? -35 : 37),
                                  y: mouse.y + (mouse.y < bounds.minY + 64 ? 35 : -37))
@@ -200,7 +202,9 @@ final class OverlayController {
             point = CGPoint(x: old.x + (target.x - old.x) * factor, y: old.y + (target.y - old.y) * factor)
         }
         position = point
-        let look = CGSize(width: ((mouse.x - point.x) / 30).clamped, height: ((point.y - mouse.y) / 30).clamped)
+        let gaze = flight?.target ?? mouse
+        let look = CGSize(width: ((gaze.x - point.x) / (flipX ? -30 : 30)).clamped,
+                          height: ((point.y - gaze.y) / (flipY ? -30 : 30)).clamped)
         if abs(look.width - face.looking.width) > 0.12 || abs(look.height - face.looking.height) > 0.12 {
             face.looking = look
         }
@@ -220,7 +224,8 @@ final class OverlayController {
             canvases.append(overlay)
         }
         if let mark = drawing.marks.first, let area = drawing.areas.first(where: { $0.index == mark.screen }) {
-            flight = (start, area.canvas.desktopPoint(mark.target), time)
+            flight = PointerFlight(origin: position ?? start, target: area.canvas.desktopPoint(mark.target),
+                                   display: area.display, start: time)
         }
     }
 

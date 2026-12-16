@@ -27,9 +27,12 @@ struct MarkLayer: View {
                     shape(mark, from: start, to: end)
                     if let label = mark.label, !label.isEmpty {
                         let width = min(250, max(75, CGFloat(label.count) * 8 + 24))
-                        let x = min(display.width - width/2 - 10, max(width/2 + 10, target.x))
                         let above = min(start.y, end.y) - 45
-                        let y = max(22, min(display.height - 22, above < 35 ? max(start.y, end.y) + 49 : above))
+                        let beside = above < 35 && (mark.type == .point || mark.type == .note)
+                        let offset = beside ? (target.x > width + 46 ? -1.0 : 1.0) * (width/2 + 39) : 0
+                        let x = min(display.width - width/2 - 10, max(width/2 + 10, target.x + offset))
+                        let desiredY = beside ? target.y : (above < 35 ? max(start.y, end.y) + 49 : above)
+                        let y = max(22, min(display.height - 22, desiredY))
                         Text(label)
                             .font(.rounded(13, .bold)).lineLimit(1).minimumScaleFactor(0.8)
                             .padding(.vertical, 7).padding(.horizontal, 13).frame(maxWidth: width)
@@ -84,6 +87,8 @@ struct MarkLayer: View {
 @MainActor final class CursorFace: ObservableObject {
     @Published var color: FinColor = .ocean
     @Published var blink = false
+    @Published var flipX = false
+    @Published var flipY = false
     @Published var looking = CGSize.zero
     @Published var busy = false
     @Published var listening = false
@@ -95,6 +100,7 @@ struct CursorView: View {
         ZStack {
             Fin(color: face.color.tint, blink: face.blink, looking: face.looking)
                 .frame(width: 34, height: 34)
+                .scaleEffect(x: face.flipX ? -1 : 1, y: face.flipY ? -1 : 1)
                 .shadow(color: .black.opacity(0.25), radius: 2.5, y: 1.5)
             if face.busy || face.listening {
                 Circle().fill(face.listening ? Color.red : Color.orange)

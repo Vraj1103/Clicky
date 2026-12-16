@@ -12,6 +12,34 @@ final class MemoryStore: SecretStore {
 }
 
 final class PrivacyTests: XCTestCase {
+    /// Opt in on a disposable macOS runner. Use synthetic keys and a unique service to isolate
+    /// the test from the user's actual credentials and exercise the macOS Security framework.
+    func testKeychainRoundTripAndFullReset() throws {
+        guard ProcessInfo.processInfo.environment["CUEFIN_TEST_KEYCHAIN"] == "1" else {
+            throw XCTSkip("Keychain integration is opt-in on a personal Mac.")
+        }
+        let store = KeychainStore(service: "io.github.vraj1103.Cuefin.test." + UUID().uuidString)
+        defer { try? store.clear() }
+        let model = try XCTUnwrap(Provider.openAI.defaults.credentialAccount)
+        let voice = try XCTUnwrap(AudioService.speech.defaults.credentialAccount)
+        let live = LiveTranscription().credentialAccount
+        XCTAssertNil(try store.read(model))
+        try store.write("model-test", to: model)
+        try store.write("voice-test", to: voice)
+        try store.write("live-test", to: live)
+        XCTAssertEqual(try store.read(model), "model-test")
+        try store.write("changed", to: model)
+        XCTAssertEqual(try store.read(model), "changed")
+        XCTAssertEqual(try store.read(voice), "voice-test")
+        try store.delete(model)
+        XCTAssertNil(try store.read(model))
+        XCTAssertEqual(try store.read(live), "live-test")
+        try store.clear()
+        XCTAssertNil(try store.read(voice))
+        XCTAssertNil(try store.read(live))
+        try store.clear()
+    }
+
     func testArchiveEncryptionDataLossGuardAndWipe() throws {
         let store = MemoryStore()
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

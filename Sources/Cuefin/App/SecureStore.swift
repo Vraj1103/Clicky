@@ -64,7 +64,13 @@ struct KeychainStore: SecretStore {
     }
 
     func delete(_ account: String) throws { try remove(query(account)) }
-    func clear() throws { try remove(query(nil)) }
+    func clear() throws {
+        // The macOS login keychain removes only the first match by default. Select all
+        // accounts for this service explicitly so old endpoints and audio keys are erased too.
+        var all = query(nil)
+        all[kSecMatchLimit as String] = kSecMatchLimitAll
+        try remove(all)
+    }
 
     private func remove(_ items: [String: Any]) throws {
         let status = SecItemDelete(items as CFDictionary)

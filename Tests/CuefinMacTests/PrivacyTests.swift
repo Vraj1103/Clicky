@@ -19,7 +19,8 @@ final class PrivacyTests: XCTestCase {
             throw XCTSkip("Keychain integration is opt-in on a personal Mac.")
         }
         let store = KeychainStore(service: "io.github.vraj1103.Cuefin.test." + UUID().uuidString)
-        defer { try? store.clear() }
+        let unrelated = KeychainStore(service: store.service + ".other")
+        defer { try? store.clear(); try? unrelated.clear() }
         let model = try XCTUnwrap(Provider.openAI.defaults.credentialAccount)
         let voice = try XCTUnwrap(AudioService.speech.defaults.credentialAccount)
         let live = LiveTranscription().credentialAccount
@@ -27,6 +28,7 @@ final class PrivacyTests: XCTestCase {
         try store.write("model-test", to: model)
         try store.write("voice-test", to: voice)
         try store.write("live-test", to: live)
+        try unrelated.write("unrelated-test", to: live)
         XCTAssertEqual(try store.read(model), "model-test")
         try store.write("changed", to: model)
         XCTAssertEqual(try store.read(model), "changed")
@@ -37,6 +39,7 @@ final class PrivacyTests: XCTestCase {
         try store.clear()
         XCTAssertNil(try store.read(voice))
         XCTAssertNil(try store.read(live))
+        XCTAssertEqual(try unrelated.read(live), "unrelated-test")
         try store.clear()
     }
 

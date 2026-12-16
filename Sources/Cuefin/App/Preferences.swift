@@ -47,6 +47,7 @@ enum HoldShortcut: String, Codable, CaseIterable {
 enum RecognitionMode: String, Codable, CaseIterable {
     case local = "On-device"
     case apple = "Apple Speech"
+    case assembly = "AssemblyAI"
     case remote = "Custom API"
 }
 
@@ -79,6 +80,11 @@ struct Preferences: Codable, Equatable {
     var model = Provider.openAI.defaults
     var savedModels: [String: ModelConfiguration] = [:]
     var transcription = AudioService.transcription.defaults
+    private var streamingService: LiveTranscription?
+    var liveSpeech: LiveTranscription {
+        get { streamingService ?? LiveTranscription() }
+        set { streamingService = newValue }
+    }
     var synthesis = AudioService.speech.defaults
     var elevenLabs = AudioService.elevenLabs.defaults
     var recognition = RecognitionMode.local

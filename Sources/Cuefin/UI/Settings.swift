@@ -123,12 +123,19 @@ struct VoiceSettings: View {
             SectionTitle("Voice input")
             Picker("Transcription", selection: $draft.recognition) {
                 ForEach(RecognitionMode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-            }.labelsHidden().pickerStyle(.segmented)
+            }.pickerStyle(.menu)
             switch draft.recognition {
             case .local:
                 Text("Audio stays on the Mac. This requires a language with on-device recognition.").footnoteStyle()
             case .apple:
                 Text("Apple may process audio on its servers when local recognition is unavailable.").footnoteStyle()
+            case .assembly:
+                Text("Streams audio and custom words to AssemblyAI as you speak. Language is automatic. Session billing applies.").footnoteStyle()
+                Picker("Region", selection: $draft.liveSpeech.region) {
+                    ForEach(LiveTranscription.Region.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+                TextField("Streaming model ID", text: $draft.liveSpeech.model).field()
+                CredentialField(key: $inputKey, account: draft.liveSpeech.credentialAccount, secrets: model.secrets, local: false)
             case .remote:
                 AudioForm(config: $draft.transcription, key: $inputKey, secrets: model.secrets)
             }
@@ -211,6 +218,15 @@ struct VoiceSettings: View {
                 _ = try Endpoint(valid.baseURL).authorizedKey(value)
                 if !key.trimmed.isEmpty { newKeys.append((account, value)) }
                 return valid
+            }
+            if draft.recognition == .assembly {
+                var config = draft.liveSpeech
+                config.model = config.model.trimmed
+                let account = config.credentialAccount
+                let value = inputKey.trimmed.isEmpty ? try model.secrets.credential(account) : inputKey.trimmed
+                _ = try config.request(key: value, rate: 16_000)
+                if !inputKey.trimmed.isEmpty { newKeys.append((account, value)) }
+                result.liveSpeech = config
             }
             if draft.recognition == .remote { result.transcription = try checked(draft.transcription, inputKey) }
             if draft.narration == .remote { result.synthesis = try checked(draft.synthesis, outputKey) }

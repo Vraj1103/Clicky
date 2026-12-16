@@ -17,11 +17,16 @@ private final class AudioTap: @unchecked Sendable {
     private let lock = NSLock()
     private let recognition: SFSpeechAudioBufferRecognitionRequest?
     private var samples: [Int16] = []
+    private var packets: AudioPackets?
+    private let upload: (@Sendable (Data) -> Void)?
     private var accepting = true
     private var lastMeter: TimeInterval = 0
     let level: @Sendable (Double) -> Void
 
-    init(request: SFSpeechAudioBufferRecognitionRequest?, level: @escaping @Sendable (Double) -> Void) {
+    init(request: SFSpeechAudioBufferRecognitionRequest?, rate: Int, upload: (@Sendable (Data) -> Void)?,
+         level: @escaping @Sendable (Double) -> Void) throws {
+        self.upload = upload
+        if upload != nil { self.packets = try AudioPackets(rate: rate) }
         self.recognition = request
         self.level = level
     }
@@ -44,7 +49,9 @@ private final class AudioTap: @unchecked Sendable {
             let value = input[index * buffer.stride]
             let sample = value.isFinite ? min(1, max(-1, value)) : 0
             power += sample * sample
-            if recognition == nil && samples.count < 11_900_000 {
+            if let upload {
+                if let packet = packets?.add(Int16(sample * 32767)) { upload(packet) }
+            } else if recognition == nil && samples.count < 11_900_000 {
                 samples.append(Int16(sample * 32767))
             }
         }
@@ -55,11 +62,12 @@ private final class AudioTap: @unchecked Sendable {
         }
     }
 
-    func close() -> [Int16] {
+    func close(flush: Bool) -> [Int16] {
         lock.lock()
         defer { lock.unlock() }
         guard accepting else { return [] }
         accepting = false
+        if flush, let packet = packets?.flush() { upload?(packet) }
         recognition?.endAudio()
         let result = samples
         samples.removeAll()
@@ -80,6 +88,7 @@ final class Microphone: Listening {
     private var stopping = false
     private var generation = UUID()
     private var service: VoiceClient?
+    private var live: LiveSpeech?
     private var language: String?
     private var hints = ""
 
@@ -100,7 +109,14 @@ final class Microphone: Listening {
         }
         recordingRate = Int(format.sampleRate.rounded())
         var request: SFSpeechAudioBufferRecognitionRequest?
-        if preferences.recognition == .remote {
+        if preferences.recognition == .assembly {
+            let config = preferences.liveSpeech
+            let key = try secrets.credential(config.credentialAccount)
+            let stream = try LiveSpeech(configuration: config, key: key, rate: recordingRate,
+                                        vocabulary: preferences.vocabulary)
+            self.live = stream
+            stream.start(transcript: onTranscript, failure: failure)
+        } else if preferences.recognition == .remote {
             let config = try preferences.transcription.validated()
             let key = try secrets.credential(config.credentialAccount)
             _ = try Endpoint(config.baseURL).authorizedKey(key)
@@ -141,7 +157,7 @@ final class Microphone: Listening {
             }
         }
 
-        let tap = AudioTap(request: request) { [weak self] number in
+        let tap = try AudioTap(request: request, rate: recordingRate, upload: live?.accept) { [weak self] number in
             Task { @MainActor in
                 if self?.generation == id && self?.stopping == false { level(number) }
             }
@@ -162,9 +178,10 @@ final class Microphone: Listening {
         guard engine != nil, !stopping else { throw CancellationError() }
         let id = generation
         stopping = true
-        let samples = stopAudio()
+        let samples = stopAudio(flush: true)
         defer { if generation == id { cancel() } }
         try Task.checkCancellation()
+        if let live { return try await live.finish() }
         if let service {
             guard samples.count >= recordingRate / 6 else { throw CuefinError.emptySpeech }
             let rate = recordingRate
@@ -184,13 +201,13 @@ final class Microphone: Listening {
         return transcript.trimmed
     }
 
-    private func stopAudio() -> [Int16] {
+    private func stopAudio(flush: Bool = false) -> [Int16] {
         if let engine {
             engine.inputNode.removeTap(onBus: 0)
             engine.stop()
         }
         engine = nil
-        let samples = tap?.close()
+        let samples = tap?.close(flush: flush)
         tap = nil
         return samples ?? []
     }
@@ -202,6 +219,8 @@ final class Microphone: Listening {
         recognitionTask = nil
         recognizer = nil
         service = nil
+        live?.cancel()
+        live = nil
         transcript = ""
         hints = ""
         language = nil

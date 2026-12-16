@@ -20,11 +20,20 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: swift --version
       - run: swift test
+        env:
+          CUEFIN_RENDER_DIR: ${{ runner.temp }}/gallery
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: gallery-${{ matrix.os }}
+          path: ${{ runner.temp }}/gallery
+          retention-days: 7
+          if-no-files-found: ignore
       - run: python3 Tests/Integration/provider_roundtrip.py
       - if: hashFiles('scripts/build.sh') != ''
         run: ./scripts/build.sh
@@ -32,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: swift test

@@ -76,6 +76,7 @@ final class Companion: ObservableObject {
     var suppressHold: (() -> Void)?
     var panelVisible: () -> Bool = { true }
     var resizePanel: (() -> Void)?
+    var resetLayout: (() -> Void)?
     var targetApp: () -> TargetApp? = { TargetApp.current }
     var selectAreas: (CaptureMode, CGRect?) throws -> [CaptureArea] = { try DesktopCapture.areas(for: $0, region: $1) }
 
@@ -232,6 +233,7 @@ final class Companion: ObservableObject {
             lastDrawings = [:]
             newChat()
             route = .welcome
+            resetLayout?()
         } catch { errorMessage = safeMessage(error) }
     }
 

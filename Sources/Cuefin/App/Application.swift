@@ -64,7 +64,8 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
         model.showPanel = { [weak self] in self?.show() }
         model.hidePanel = { [weak self] in self?.panel.orderOut(nil) }
         model.panelVisible = { [weak self] in self?.panel.isVisible == true }
-        model.resizePanel = { [weak self] in self?.show() }
+        model.resizePanel = { [weak self] in self?.panel.toggleExpansion() }
+        model.resetLayout = { [weak self] in self?.restoreLayout() }
         model.shortcutChanged = { [weak self] in
             guard let self else { return }
             self.shortcuts.chord = self.model.chord
@@ -117,7 +118,7 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
         outside = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, self.panel.isVisible, !self.model.pinned, self.model.review == nil,
-                      self.model.preferences.onboarded, self.model.route == .chat else { return }
+                      !self.model.isBusy, self.model.preferences.onboarded, self.model.route == .chat else { return }
                 self.panel.orderOut(nil)
             }
         }
@@ -175,6 +176,7 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
                 add(model.paused ? "Resume Cuefin" : "Pause Cuefin", #selector(togglePause))
                 add("Settings…", #selector(openSettings))
             }
+            add("Reset Window Layout", #selector(restoreLayout))
             menu.addItem(.separator())
             add("Quit Cuefin", #selector(quit))
             menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY + 4), in: button)
@@ -187,6 +189,11 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
     @objc private func stop() { model.cancel() }
     @objc private func quit() { NSApplication.shared.terminate(nil) }
 
+    @objc private func restoreLayout() {
+        panel.resetPlacement()
+        show()
+    }
+
     private func togglePanel(atPointer: Bool) {
         if panel.isVisible { panel.orderOut(nil) }
         else { show(center: atPointer ? NSScreen.underPointer : nil) }
@@ -195,61 +202,10 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
     private func show(center: NSScreen? = nil) {
         let anchor = item?.button?.window
         let openScreen = panel.isVisible ? panel.screen : nil
-        guard let screen = center ?? openScreen ?? anchor?.screen ?? NSScreen.underPointer else { return }
+        guard let screen = center ?? openScreen ?? panel.savedScreen ?? anchor?.screen ?? NSScreen.underPointer else { return }
         if model.floatingSuggestions != nil { model.floatingSuggestions = nil }
-        let usable = screen.visibleFrame.insetBy(dx: 9, dy: 9)
-        let size = CGSize(width: min(usable.width, model.expanded ? 740 : 434),
-                          height: min(usable.height, model.expanded ? 820 : 658))
-        var mid = center != nil ? usable.midX : (openScreen == nil ? anchor?.frame.midX : panel.frame.midX) ?? usable.midX
-        // Keep the marked spot visible when a review or answer is near the panel.
-        if let drawing = model.drawing, let mark = drawing.marks.first,
-           let area = drawing.areas.first(where: { $0.index == mark.screen && $0.id == screen.displayID }) {
-            let spot = area.canvas.desktopPoint(mark.target)
-            if abs(spot.x - min(usable.maxX - size.width/2, max(usable.minX + size.width/2, mid))) < size.width/2 + 38 {
-                mid = spot.x > usable.midX ? usable.minX + size.width/2 : usable.maxX - size.width/2
-            }
-        }
-        let left = min(usable.maxX - size.width, max(usable.minX, mid - size.width/2))
-        let target = NSRect(x: left, y: usable.maxY - size.height, width: size.width, height: size.height).integral
-        panel.setFrame(target, display: true, animate: panel.isVisible && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
-        panel.makeKeyAndOrderFront(nil)
+        let mid = center == nil ? (openScreen == nil ? anchor?.frame.midX : panel.frame.midX) : nil
+        panel.present(on: screen, anchorX: mid ?? screen.visibleFrame.midX)
         if model.route == .chat { model.focusRequest = UUID() }
-    }
-}
-
-private final class CompanionPanel: NSPanel {
-    override var canBecomeKey: Bool { true }
-    override var canBecomeMain: Bool { false }
-
-    init(model: Companion) {
-        super.init(contentRect: CGRect(x: 0, y: 0, width: 434, height: 658),
-                   styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
-        animationBehavior = .utilityWindow
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-        level = .statusBar
-        hidesOnDeactivate = false
-        isReleasedWhenClosed = false
-        isOpaque = false
-        backgroundColor = .clear
-        hasShadow = true
-        sharingType = .none
-        let host = NSHostingView(rootView: Panel(model: model))
-        host.sizingOptions = []
-        contentView = host
-    }
-
-    override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        if mods == [.command] {
-            let actions = ["a": "selectAll:", "v": "paste:", "c": "copy:", "x": "cut:", "z": "undo:"]
-            if let selector = actions[event.charactersIgnoringModifiers ?? ""],
-               NSApp.sendAction(NSSelectorFromString(selector), to: nil, from: self) { return true }
-            if event.charactersIgnoringModifiers == "w" { orderOut(nil); return true }
-            if event.charactersIgnoringModifiers == "q" { NSApp.terminate(nil); return true }
-        }
-        if mods == [.command, .shift], event.charactersIgnoringModifiers?.lowercased() == "z" {
-            return NSApp.sendAction(NSSelectorFromString("redo:"), to: nil, from: self)
-        }
-        return super.performKeyEquivalent(with: event)
     }
 }

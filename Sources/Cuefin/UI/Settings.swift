@@ -12,8 +12,8 @@ struct SettingsView: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 IconButton("chevron.left", "Back to chat") { model.route = .chat }
-                Text("Settings").font(.rounded(19, .bold))
-                Spacer()
+                Text("Settings").font(.rounded(19, .bold)).frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(PanelDragArea().help("Drag to move"))
                 IconButton("xmark", "Close") { model.hidePanel?() }
             }.padding(.horizontal, 16).padding(.vertical, 12)
             Picker("Settings", selection: $model.tab) {

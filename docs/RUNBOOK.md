@@ -95,6 +95,12 @@ When the panel is hidden, a voice answer can show suggested follow-ups at the to
 
 The default hold shortcut has a short delay to ignore brief taps. Voice input finishes automatically after 55 seconds. If VoiceOver or another app uses the same modifiers, choose an alternative or **Off** in **Settings → General**. You can also change pointer color, idle visibility, top-center hover, captions, suggestions, login behavior and instructions there.
 
+### Move and resize the panel
+
+Drag the Cuefin name or the small bar at the top of the panel to move it. Drag any edge or the grip in the bottom-right corner to resize. These controls work during setup and while Cuefin is answering. Double-click the title area or use the expand button to switch between the expanded view and your previous size. Pin the panel to keep it visible when you click a different app.
+
+Cuefin saves your placement on this Mac. If you disconnect a monitor or change resolution, the panel fits inside the available display. Right-click the menu-bar icon and choose **Reset Window Layout** to restore automatic placement and the default size. A position you set takes priority over automatically moving the panel out of the way of a drawing.
+
 ### Guide and Agent
 
 Guide is the default. It provides explanations and drawings. Click **Show drawing** on an answer to replay its geometry during the current session. A replay can be stale if the underlying window moved. New screen questions refresh the image.
@@ -140,6 +146,7 @@ Expect a passing Swift suite, passing loopback HTTP cases, a successful launch m
 A local graphical Mac with a microphone and a configured vision model is required for these checks. Use non-sensitive sample data.
 
 - [ ] Fresh install opens the welcome panel. Type a question with all permissions off. Check that the provider receives text only.
+- [ ] While a reply streams, move the panel by its title, resize a corner and an edge, then expand and restore. Reopen the panel and restart the app. Check that the custom placement, keyboard focus and scroll area remain usable. Try **Reset Window Layout**.
 - [ ] Test a local model with a harmless JPEG via the probe. Repeat through **Select area** in the app.
 - [ ] Deny Screen Recording, check the error, grant it and relaunch. Verify a selected region excludes adjacent windows. Repeat on a scaled external display beside or above the main display.
 - [ ] Hold to talk. Check the level meter, transcript, spoken answer and captions. Press Esc during capture and again during playback. Confirm that cancelled answers cannot reappear in a later turn.

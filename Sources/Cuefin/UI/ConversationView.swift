@@ -190,8 +190,8 @@ struct HistoryView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 IconButton("chevron.left", "Back") { model.route = .chat }
-                Text("Chats").font(.rounded(20, .bold))
-                Spacer()
+                Text("Chats").font(.rounded(20, .bold)).frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(PanelDragArea().help("Drag to move"))
                 Button("New chat") { model.newChat() }.buttonStyle(Filled(compact: true))
             }
             TextField("Search this provider’s chats", text: $search).field()

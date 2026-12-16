@@ -7,9 +7,19 @@ struct Welcome: View {
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     var body: some View {
+        GeometryReader { proxy in
+            ScrollView {
+                welcomeContent
+                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
+    private var welcomeContent: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 22)
-            illustration
+            illustration.overlay(PanelDragArea().help("Drag to move"))
             Spacer(minLength: 18)
             VStack(spacing: 12) {
                 Text("Hi, I’m Cuefin.").font(.rounded(34, .bold)).tracking(-0.9)
@@ -96,11 +106,14 @@ struct SetupStep<Content: View>: View {
         VStack(spacing: 0) {
             HStack {
                 IconButton("chevron.left", "Back", action: back)
-                Spacer()
-                ForEach(1...3, id: \.self) { index in
-                    Capsule().fill(index <= step ? Color.ocean : Color.hairline).frame(width: 23, height: 4)
+                HStack {
+                    Spacer()
+                    ForEach(1...3, id: \.self) { index in
+                        Capsule().fill(index <= step ? Color.ocean : Color.hairline).frame(width: 23, height: 4)
+                    }
+                    Spacer()
                 }
-                Spacer()
+                .frame(height: 30).overlay(PanelDragArea().help("Drag to move"))
                 Text("\(step)/3").font(.rounded(12)).foregroundStyle(.secondary).frame(width: 29)
             }.padding(.horizontal, 16).padding(.vertical, 10)
             ScrollView {

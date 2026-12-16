@@ -51,7 +51,7 @@ For a development run, `make run` builds and opens `dist/Cuefin.app`. Use one co
 | Dictation | Hold **Option + Shift + D** in a supported field. Dictation skips screenshots and the chat model. |
 | Voice | Choose on-device recognition, Apple Speech, AssemblyAI or an OpenAI-compatible transcription API. Listen with a Mac voice, ElevenLabs or a compatible speech API. |
 | History | Search and export chats. Enable encrypted on-device persistence if you want chats after quitting. |
-| Personalization | Choose the cursor color, talk shortcut, speaking rate, custom terms and response preferences. Pin or expand the panel. |
+| Personalization | Choose the cursor color, talk shortcut, speaking rate, custom terms and response preferences. Drag, resize, pin or expand the panel. Cuefin remembers its placement. |
 
 **Option + Shift + Space** toggles chat. Left-click the cursor icon in the menu bar to open Cuefin. Right-click for Pause, Settings and Quit.
 

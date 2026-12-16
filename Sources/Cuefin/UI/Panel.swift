@@ -36,6 +36,16 @@ struct Panel: View {
         .background(Color.panelPaper)
         .clipShape(RoundedRectangle(cornerRadius: 23, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 23, style: .continuous).strokeBorder(Color.hairline))
+        .overlay(alignment: .top) {
+            Capsule().fill(Color.secondary.opacity(0.25)).frame(width: 34, height: 3)
+                .frame(maxWidth: .infinity).frame(height: 12)
+                .overlay(PanelDragArea().help("Drag to move · Double-click to expand or restore"))
+                .padding(.horizontal, 24).padding(.top, 2)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            PanelResizeHandle().frame(width: 18, height: 18)
+                .help("Drag to resize").padding(7)
+        }
         .tint(Color.ocean)
         .onExitCommand {
             if model.canCancel { model.cancel() }
@@ -66,9 +76,13 @@ struct ChatHeader: View {
     @ObservedObject var model: Companion
     var body: some View {
         HStack(spacing: 3) {
-            Fin(color: model.preferences.cursorColor.tint, edged: false).frame(width: 28, height: 28)
-            Text("Cuefin").font(.rounded(18, .bold)).tracking(-0.4)
-            Spacer(minLength: 4)
+            HStack(spacing: 3) {
+                Fin(color: model.preferences.cursorColor.tint, edged: false).frame(width: 28, height: 28)
+                Text("Cuefin").font(.rounded(18, .bold)).tracking(-0.4)
+                Spacer(minLength: 4)
+            }
+            .frame(height: 32)
+            .overlay(PanelDragArea().help("Drag to move · Double-click to expand or restore"))
             Group {
                 IconButton("plus", "New chat") { model.newChat() }
                 IconButton("clock.arrow.circlepath", "History") { model.route = .history }
@@ -77,8 +91,7 @@ struct ChatHeader: View {
             Divider().frame(height: 14).padding(.horizontal, 4)
             IconButton(model.pinned ? "pin.fill" : "pin", "Keep open", selected: model.pinned) { model.pinned.toggle() }
             IconButton(model.expanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
-                       model.expanded ? "Compact chat" : "Expand chat") {
-                model.expanded.toggle()
+                       model.expanded ? "Restore chat size" : "Expand chat") {
                 model.resizePanel?()
             }
             IconButton("xmark", "Close panel") { model.hidePanel?() }
@@ -300,7 +313,8 @@ struct Composer: View {
                               systemImage: model.preferences.speak == .never ? "speaker.slash" : "speaker.wave.2")
                     }.buttonStyle(.plain)
                 }
-            }.font(.rounded(11.5)).foregroundStyle(.secondary).padding(.horizontal, 6)
+            }.font(.rounded(11.5)).foregroundStyle(.secondary)
+                .padding(.leading, 6).padding(.trailing, 14)
         }.padding(.horizontal, 15).padding(.top, 8).padding(.bottom, 14)
     }
 }

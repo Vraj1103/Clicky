@@ -36,6 +36,7 @@ final class PassthroughPanel: NSPanel {
 final class OverlayController {
     private let model: Companion
     private let face = CursorFace()
+    private let followUps = FollowUpPanels()
     private let shortcuts: Shortcuts
     private lazy var pointer = PassthroughPanel(frame: CGRect(x: 0, y: 0, width: 52, height: 52),
         level: NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 4), content: CursorView(face: face))
@@ -68,7 +69,8 @@ final class OverlayController {
         schedule(hertz: 30)
         monitor = NSEvent.addGlobalMonitorForEvents(matching: [.scrollWheel, .leftMouseDown, .rightMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, self.model.drawing != nil, self.model.review == nil else { return }
+                guard let self, self.model.review == nil else { return }
+                if self.model.floatingSuggestions != nil { self.model.floatingSuggestions = nil }
                 self.model.clearDrawing()
             }
         }
@@ -83,6 +85,7 @@ final class OverlayController {
         pointer.hide()
         badge.hide()
         caption.hide()
+        followUps.hide()
     }
 
     private func schedule(hertz: Double) {
@@ -99,6 +102,8 @@ final class OverlayController {
     }
 
     func layoutChanged() {
+        model.floatingSuggestions = nil
+        followUps.hide()
         model.clearDrawing()
         if model.review != nil { model.decline() }
         activeScreen = nil
@@ -114,6 +119,7 @@ final class OverlayController {
             pointer.hide()
             badge.hide()
             caption.hide()
+            followUps.hide()
             if drawingID != nil { removeDrawing() }
             schedule(hertz: 12)
             return
@@ -139,6 +145,7 @@ final class OverlayController {
             updatePointer(mouse: mouse, time: now, screen: screen)
         } else { pointer.hide(); position = nil }
         showFeedback(screen)
+        followUps.update(model: model, on: screen, avoiding: flight?.target)
         let inFlight = flight.map { now - $0.start < PointerFlight.duration } ?? false
         let moving = (showingCursor && (moved || inFlight)) || face.blink
         schedule(hertz: moving ? 60 : (showingCursor || model.isBusy || model.preferences.hoverNotch ? 24 : 10))

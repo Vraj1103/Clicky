@@ -137,6 +137,9 @@ extension Companion {
         try ensureCurrent(id)
         phase = .ready
         if ticket == nil {
+            if fromVoice && interaction == .guide && !panelVisible() && compose.isEmpty && !suggestions.isEmpty {
+                floatingSuggestions = conversation.turns.last?.id
+            }
             expireDisplay()
             if !settings.showSubtitles && !spoken && !panelVisible() { showPanel?() }
         } else {

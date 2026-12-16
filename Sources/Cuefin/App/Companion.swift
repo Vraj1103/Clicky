@@ -50,6 +50,7 @@ final class Companion: ObservableObject {
     @Published var currentQuestion = ""
     @Published var streaming = ""
     @Published var suggestions: [String] = []
+    @Published var floatingSuggestions: UUID?
     @Published var errorMessage: String?
     @Published var notice: String?
     @Published var review: ReviewTicket?
@@ -64,7 +65,7 @@ final class Companion: ObservableObject {
     @Published var paused = false
 
     var isBusy: Bool { phase != .ready }
-    var canCancel: Bool { isBusy || review != nil || drawing != nil || !caption.isEmpty }
+    var canCancel: Bool { isBusy || review != nil || drawing != nil || !caption.isEmpty || floatingSuggestions != nil }
     var chord: HoldShortcut { paused || !preferences.onboarded ? .off : preferences.shortcut }
     var destination: String { preferences.model.credentialAccount ?? "unconfigured" }
     var availableChats: [Conversation] { chats.filter { $0.destination == destination } }
@@ -249,12 +250,23 @@ final class Companion: ObservableObject {
         expireDisplay()
     }
 
+    func draftFollowUp(_ text: String, for turn: UUID) {
+        guard turn == floatingSuggestions, conversation.turns.last?.id == turn, suggestions.contains(text),
+              !isBusy, review == nil, !paused, mode == .guide, compose.isEmpty else { return }
+        cancel()
+        route = .chat
+        compose = text
+        showPanel?()
+        focusRequest = UUID()
+    }
+
     func expireDisplay() {
         fade?.cancel()
         fade = Task { [weak self] in
             do {
                 try await Task.sleep(for: .seconds(9))
                 self?.caption = ""
+                self?.floatingSuggestions = nil
                 try await Task.sleep(for: .seconds(9))
                 if self?.review == nil { self?.clearDrawing() }
             } catch {}
@@ -279,6 +291,7 @@ final class Companion: ObservableObject {
             compose = currentQuestion
         }
         review = nil
+        floatingSuggestions = nil
         drawing = nil
         awaitingRelease = false
         dictating = false

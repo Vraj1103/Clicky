@@ -77,6 +77,25 @@ final class CompanionTests: XCTestCase {
         XCTAssertTrue(model.caption.isEmpty)
     }
 
+    @MainActor func testVoiceFollowUpsOnlyDraftTheMatchingPrompt() async throws {
+        let model = session()
+        model.panelVisible = { false }
+        model.startListening()
+        model.finishListening()
+        await model.operation?.value
+        let turn = try XCTUnwrap(model.floatingSuggestions)
+        model.draftFollowUp("Keep going", for: UUID())
+        model.draftFollowUp("Unexpected", for: turn)
+        XCTAssertTrue(model.compose.isEmpty)
+        model.draftFollowUp("Keep going", for: turn)
+        XCTAssertNil(model.floatingSuggestions)
+        XCTAssertEqual(model.compose, "Keep going")
+        XCTAssertEqual(model.conversation.turns.count, 1)
+        XCTAssertNil(model.operation)
+        model.draftFollowUp("Unexpected", for: turn)
+        XCTAssertEqual(model.compose, "Keep going")
+    }
+
     @MainActor func testCancellationRejectsLateAnswers() async {
         let model = session(slow: true)
         model.send("Old")

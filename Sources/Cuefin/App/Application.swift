@@ -157,6 +157,7 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func spaceChanged() {
         if model.review != nil { model.decline() }
+        model.floatingSuggestions = nil
         model.clearDrawing()
     }
 
@@ -193,11 +194,13 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 
     private func show(center: NSScreen? = nil) {
         let anchor = item?.button?.window
-        guard let screen = center ?? anchor?.screen ?? NSScreen.underPointer else { return }
+        let openScreen = panel.isVisible ? panel.screen : nil
+        guard let screen = center ?? openScreen ?? anchor?.screen ?? NSScreen.underPointer else { return }
+        if model.floatingSuggestions != nil { model.floatingSuggestions = nil }
         let usable = screen.visibleFrame.insetBy(dx: 9, dy: 9)
         let size = CGSize(width: min(usable.width, model.expanded ? 740 : 434),
                           height: min(usable.height, model.expanded ? 820 : 658))
-        var mid = center == nil ? anchor?.frame.midX ?? usable.midX : usable.midX
+        var mid = center != nil ? usable.midX : (openScreen == nil ? anchor?.frame.midX : panel.frame.midX) ?? usable.midX
         // Keep the marked spot visible when a review or answer is near the panel.
         if let drawing = model.drawing, let mark = drawing.marks.first,
            let area = drawing.areas.first(where: { $0.index == mark.screen && $0.id == screen.displayID }) {

@@ -90,6 +90,8 @@ In **Privacy**, add running apps to the exclusion list or enter comma-separated 
 | Esc | Cancel recording, selection, generation, speech or review, or clear a drawing |
 | Pin / expand | Keep chat open when clicking outside / enlarge the panel |
 
+When the panel is hidden, a voice answer can show suggested follow-ups at the top of the display. Click one to open an editable draft. In the chat panel, clicking a suggestion sends it directly using the current sharing mode. Turn suggestions off in **General**.
+
 The default hold shortcut has a short delay to ignore brief taps. Voice input finishes automatically after 55 seconds. If VoiceOver or another app uses the same modifiers, choose an alternative or **Off** in **Settings → General**. You can also change pointer color, idle visibility, top-center hover, captions, suggestions, login behavior and instructions there.
 
 ### Guide and Agent

@@ -174,11 +174,5 @@ struct PermissionsList: View {
         .onAppear { refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in refresh() }
-        .onChange(of: enabled) { _, set in
-            if setup && requestedScreen && set.contains(.screen) && !model.preferences.model.textOnly {
-                model.preferences.capture = .display
-                requestedScreen = false
-            }
-        }
     }
 }

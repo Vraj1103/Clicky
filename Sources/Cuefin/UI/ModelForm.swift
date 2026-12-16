@@ -180,6 +180,7 @@ struct ModelForm: View {
             }
             key = ""
             model.setModel(checked)
+            if setup { model.preferences.setupNeedsPermissions = true }
             model.errorMessage = nil
             model.route = setup ? .access : .chat
             if !setup { model.notice = "Using " + checked.model }

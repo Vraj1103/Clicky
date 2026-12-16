@@ -50,6 +50,28 @@ final class PrivacyTests: XCTestCase {
         XCTAssertEqual(Preferences.load(from: defaults), prefs)
     }
 
+    @MainActor func testPermissionsCanResumeAndEndpointChangesRequireNewConsent() async throws {
+        var prefs = Preferences()
+        prefs.setupNeedsPermissions = true
+        prefs.capture = .display
+        let model = Companion(preferences: prefs, secrets: MemoryStore(), defaults: nil)
+        XCTAssertEqual(model.route, .access)
+        model.completeSetup()
+        XCTAssertEqual(model.route, .chat)
+        XCTAssertNil(model.preferences.setupNeedsPermissions)
+        let loopback = Provider.ollama.defaults
+        model.setModel(loopback)
+        XCTAssertEqual(model.preferences.sharing, .off)
+        model.preferences.capture = .region
+        var alternate = loopback
+        alternate.model = "another-model"
+        model.setModel(alternate)
+        XCTAssertEqual(model.preferences.sharing, .region)
+        alternate.baseURL = "https://example.org"
+        model.setModel(alternate)
+        XCTAssertEqual(model.preferences.sharing, .off)
+    }
+
     @MainActor func testEmptySelectionRequestsNoScreenPermission() async throws {
         let result = try await DesktopCapture().capture([], excluding: [], sample: false)
         XCTAssertTrue(result.isEmpty)

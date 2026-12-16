@@ -100,6 +100,7 @@ struct Preferences: Codable, Equatable {
     var hoverNotch = false
     var keepChats = false
     var onboarded = false
+    var setupNeedsPermissions: Bool?
 
     var activeAudio: AudioConfiguration? {
         switch narration {
@@ -119,8 +120,8 @@ struct Preferences: Codable, Equatable {
     mutating func select(_ configuration: ModelConfiguration) {
         savedModels[model.provider.rawValue] = model
         savedModels[configuration.provider.rawValue] = configuration
+        if configuration.textOnly || configuration.credentialAccount != model.credentialAccount { capture = .off }
         model = configuration
-        if model.textOnly { capture = .off }
     }
 
     private static let storageKey = "cuefin.preferences.1"

@@ -111,7 +111,7 @@ final class Companion: ObservableObject {
         } else {
             self.archive = ChatArchive(store: secrets)
         }
-        self.route = preferences.onboarded ? .chat : .welcome
+        self.route = preferences.onboarded ? .chat : (preferences.setupNeedsPermissions == true ? .access : .welcome)
         self.conversation = Conversation(destination: preferences.model.credentialAccount ?? "unconfigured")
         self.reader = reader ?? DesktopCapture()
         self.actions = actions ?? MacActions()
@@ -132,6 +132,7 @@ final class Companion: ObservableObject {
     }
 
     func completeSetup() {
+        preferences.setupNeedsPermissions = nil
         preferences.onboarded = true
         route = .chat
         focusRequest = UUID()

@@ -35,8 +35,24 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - run: python3 Tests/Integration/provider_roundtrip.py
-      - if: hashFiles('scripts/build.sh') != ''
-        run: ./scripts/build.sh
+      - name: Build a universal app on Apple Silicon
+        if: matrix.os == 'macos-latest'
+        run: make universal
+      - name: Build a native app on Intel
+        if: matrix.os == 'macos-26-intel'
+        run: make build
+      - run: make doctor
+      - name: Upload the verified universal app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.os == 'macos-latest'
+        with:
+          name: Cuefin-macOS-universal
+          path: |
+            dist/Cuefin-macOS-universal.zip
+            dist/Cuefin-macOS-universal.zip.sha256
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
   portable:
     runs-on: ubuntu-latest
     timeout-minutes: 10

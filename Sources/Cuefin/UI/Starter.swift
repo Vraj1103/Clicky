@@ -72,6 +72,8 @@ struct ModePicker: View {
 
 struct Starter: View {
     @ObservedObject var model: Companion
+    let height: CGFloat
+    private var compact: Bool { height < 280 }
     private var screenOff: Bool { model.preferences.sharing == .off }
 
     private var heading: String {
@@ -83,23 +85,9 @@ struct Starter: View {
     }
 
     var body: some View {
-        VStack(spacing: 9) {
-            ZStack {
-                Dots(spacing: 14).frame(width: 260, height: 102)
-                    .mask(RadialGradient(colors: [.black, .clear], center: .center, startRadius: 25, endRadius: 126))
-                let tint = model.preferences.cursorColor.tint
-                Ellipse().trim(from: 0.12, to: 0.92)
-                    .stroke(tint.opacity(0.62), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, dash: [3, 5]))
-                    .frame(width: 131, height: 54).rotationEffect(.degrees(-18))
-                Fin(color: tint).frame(width: 64, height: 64)
-                    .shadow(color: tint.opacity(0.25), radius: 6, y: 4)
-                    .rotationEffect(.degrees(7))
-                Image(systemName: model.mode.symbol).font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(Color.ink).frame(width: 30, height: 30)
-                    .background(Color.tile, in: Circle()).shadow(color: .black.opacity(0.1), radius: 4, y: 2)
-                    .offset(x: 48, y: -23)
-            }.accessibilityHidden(true)
-            Text(heading).font(.rounded(25, .bold)).tracking(-0.6)
+        VStack(spacing: compact ? 7 : 9) {
+            if height >= 400 { illustration }
+            if height >= 225 { Text(heading).font(.rounded(compact ? 19 : 25, .bold)).tracking(-0.6) }
             if model.mode == .guide, model.chord != .off {
                 HStack(spacing: 5) {
                     Text("Hold")
@@ -109,19 +97,19 @@ struct Starter: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Hold \(model.chord.spoken) to talk, or type below.")
             } else {
-                Text(model.mode.hint).font(.system(size: 14)).foregroundStyle(.secondary)
+                Text(model.mode.hint).font(.system(size: compact ? 13 : 14)).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 292)
             }
             VStack(spacing: 0) {
                 if screenOff && !model.preferences.model.textOnly {
-                    ShortcutRow(icon: "display", title: "Share this display when I ask", tint: .ink) {
+                    ShortcutRow(icon: "display", title: "Share this display when I ask", tint: .ink, compact: compact) {
                         if Capability.screen.granted { model.preferences.capture = .display }
                         else { model.settings(.privacy) }
                     }
                     Divider().padding(.leading, 51)
                 } else if !screenOff {
                     if model.mode == .agent {
-                        draft("viewfinder", "Find the search field", "Click the search field.")
+                        draft("viewfinder", "Click the search field", "Click the search field.")
                     } else {
                         draft("viewfinder", "Explain what’s on my screen", "Explain what’s on my screen.")
                     }
@@ -141,13 +129,31 @@ struct Starter: View {
                     Divider().padding(.leading, 51)
                     draft("arrow.down", "Scroll down one step", "Scroll down one step.")
                 }
-            }.tile(17).padding(.top, 17).frame(maxWidth: 346)
+            }.tile(17).padding(.top, compact ? 0 : 17).frame(maxWidth: 346)
         }
-        .padding(.horizontal, 20).padding(.vertical, 16)
+        .padding(.horizontal, 20).padding(.vertical, compact ? 5 : 16)
+    }
+
+    private var illustration: some View {
+        ZStack {
+            Dots(spacing: 14).frame(width: 260, height: 102)
+                .mask(RadialGradient(colors: [.black, .clear], center: .center, startRadius: 25, endRadius: 126))
+            let tint = model.preferences.cursorColor.tint
+            Ellipse().trim(from: 0.12, to: 0.92)
+                .stroke(tint.opacity(0.62), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, dash: [3, 5]))
+                .frame(width: 131, height: 54).rotationEffect(.degrees(-18))
+            Fin(color: tint).frame(width: 64, height: 64)
+                .shadow(color: tint.opacity(0.25), radius: 6, y: 4)
+                .rotationEffect(.degrees(7))
+            Image(systemName: model.mode.symbol).font(.system(size: 14, weight: .bold))
+                .foregroundStyle(Color.ink).frame(width: 30, height: 30)
+                .background(Color.tile, in: Circle()).shadow(color: .black.opacity(0.1), radius: 4, y: 2)
+                .offset(x: 48, y: -23)
+        }.accessibilityHidden(true)
     }
 
     private func draft(_ icon: String, _ title: String, _ prompt: String) -> some View {
-        ShortcutRow(icon: icon, title: title, tint: .primary) { model.prepareDraft(prompt) }
+        ShortcutRow(icon: icon, title: title, tint: .primary, compact: compact) { model.prepareDraft(prompt) }
             .disabled(!model.compose.trimmed.isEmpty)
             .help(model.compose.trimmed.isEmpty ? "Draft a question" : "Finish or clear your draft first.")
     }
@@ -157,6 +163,7 @@ private struct ShortcutRow: View {
     let icon: String
     let title: String
     let tint: Color
+    let compact: Bool
     let action: () -> Void
     @State private var hover = false
 
@@ -170,7 +177,7 @@ private struct ShortcutRow: View {
                 Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(hover ? Color.ink : Color.secondary)
             }
-            .padding(.horizontal, 10).frame(height: 44)
+            .padding(.horizontal, 10).frame(height: compact ? 31 : 44)
             .background(Color.ocean.opacity(hover ? 0.07 : 0), in: RoundedRectangle(cornerRadius: 11))
             .padding(3).contentShape(Rectangle())
         }.buttonStyle(.plain).onHover { hover = $0 }

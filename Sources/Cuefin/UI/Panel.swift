@@ -109,7 +109,9 @@ struct ChatView: View {
     var body: some View {
         VStack(spacing: 0) {
             ChatHeader(model: model)
-            ModePicker(model: model).padding(.horizontal, 16).padding(.bottom, 6)
+            if model.review == nil && !model.paused {
+                ModePicker(model: model).padding(.horizontal, 16).padding(.bottom, 6)
+            }
             ZStack {
                 if model.paused {
                     VStack(spacing: 14) {
@@ -120,7 +122,7 @@ struct ChatView: View {
                 } else if empty {
                     GeometryReader { proxy in
                         ScrollView {
-                            Starter(model: model)
+                            Starter(model: model, height: proxy.size.height)
                                 .frame(maxWidth: .infinity, minHeight: proxy.size.height)
                         }
                         .scrollBounceBehavior(.basedOnSize)
@@ -190,6 +192,7 @@ struct Composer: View {
                                 Text(model.preferences.sharing.rawValue)
                             }
                             .menuStyle(.borderlessButton).menuIndicator(.visible).fixedSize()
+                            .tint(model.preferences.sharing == .off ? Color.secondary : Color.ink)
                             .accessibilityLabel("Screen sharing")
                             .accessibilityValue(model.preferences.sharing.rawValue)
                             .disabled(model.isBusy || model.preferences.model.textOnly)
@@ -245,7 +248,7 @@ struct Composer: View {
                     }.buttonStyle(.plain)
                 }
             }.font(.rounded(12)).foregroundStyle(.secondary)
-                .padding(.leading, 6).padding(.trailing, 14)
+                .padding(.leading, 6).padding(.trailing, 20)
         }.padding(.horizontal, 15).padding(.top, 8).padding(.bottom, 14)
     }
 }

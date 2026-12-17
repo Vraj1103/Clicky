@@ -67,10 +67,10 @@ struct Welcome: View {
     private var illustration: some View {
         ZStack {
             RadialGradient(colors: [.ocean.opacity(0.16), .clear], center: .center,
-                           startRadius: 20, endRadius: 215)
+                           startRadius: 20, endRadius: 170)
             Dots(spacing: 15)
                 .mask(RadialGradient(colors: [.black, .clear], center: .center,
-                                     startRadius: 90, endRadius: 220))
+                                     startRadius: 90, endRadius: 200))
             VStack(spacing: 0) {
                 HStack(spacing: 5) {
                     ForEach([Color.red, .orange, .green], id: \.self) { color in
@@ -113,6 +113,10 @@ struct Welcome: View {
                 .offset(x: step == 1 ? 142 : 104, y: step == 0 ? 76 : step == 1 ? -32 : 16)
         }
         .frame(height: 250)
+        .mask(LinearGradient(stops: [
+            .init(color: .clear, location: 0), .init(color: .black, location: 0.035),
+            .init(color: .black, location: 0.96), .init(color: .clear, location: 1)
+        ], startPoint: .top, endPoint: .bottom))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Example trip document. " + instruction)
     }

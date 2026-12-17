@@ -18,7 +18,8 @@ struct SettingsView: View {
             }.padding(.horizontal, 16).padding(.vertical, 12)
             Picker("Settings", selection: $model.tab) {
                 ForEach(SettingsTab.allCases, id: \.self) { tab in Text(tab.rawValue).tag(tab) }
-            }.labelsHidden().pickerStyle(.segmented).padding(.horizontal, 20).padding(.bottom, 12)
+            }.labelsHidden().pickerStyle(.segmented).controlSize(.large)
+                .frame(maxWidth: 530).padding(.horizontal, 20).padding(.bottom, 12)
             ScrollView {
                 VStack(alignment: .leading, spacing: 17) {
                     switch model.tab {

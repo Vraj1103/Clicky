@@ -62,29 +62,18 @@ struct ModelForm: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 7) {
                 SectionTitle("Provider")
-                Menu {
-                    ForEach(Provider.allCases) { provider in
-                        Button {
-                            config = model.preferences.savedModels[provider.rawValue] ?? provider.defaults
-                            key = ""
-                        } label: {
-                            if config.provider == provider { Label(provider.title, systemImage: "checkmark") }
-                            else { Text(provider.title) }
-                        }
-                    }
-                } label: {
-                    HStack {
-                        Text(config.provider.title).font(.rounded(14, .semibold))
-                        Spacer()
-                        Image(systemName: "chevron.up.chevron.down").foregroundStyle(.secondary)
-                    }.padding(.horizontal, 12).frame(height: 37).tile(10)
-                }.menuStyle(.borderlessButton).menuIndicator(.hidden).accessibilityLabel("Provider")
-
-            }
-            HStack(spacing: 7) {
-                Image(systemName: local ? "desktopcomputer" : "globe").foregroundStyle(Color.ocean)
-                Text(providerTip).font(.rounded(12)).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 9) {
+                    Image(systemName: local ? "desktopcomputer" : "globe")
+                        .font(.system(size: 16)).foregroundStyle(Color.ink)
+                    Picker("Provider", selection: Binding(get: { config.provider }, set: { provider in
+                        config = model.preferences.savedModels[provider.rawValue] ?? provider.defaults
+                        key = ""
+                    })) {
+                        ForEach(Provider.allCases) { provider in Text(provider.title).tag(provider) }
+                    }.labelsHidden().pickerStyle(.menu).buttonStyle(.plain)
+                }
+                .padding(.horizontal, 12).frame(height: 40).tile(11)
+                Text(providerTip).footnoteStyle()
             }
             VStack(alignment: .leading, spacing: 6) {
                 SectionTitle("Model ID")

@@ -59,6 +59,7 @@ extension Companion {
         }
         let focus = target.flatMap { actions.focus(in: $0, excluded: settings.excludedBundleIDs) }
         let capturedAt = ContinuousClock.now
+        let captureRevision = screenRevision
         if !areas.isEmpty { phase = .capturing }
         let captures = try await reader.capture(areas, excluding: settings.excludedBundleIDs, sample: interaction == .agent)
         try ensureCurrent(id)
@@ -75,7 +76,8 @@ extension Companion {
                                images: captures.map(\.image), mode: interaction, instructions: settings.instructions)
         let client = makeClient(config, key)
         var reply = try await client.answer(input) { [weak self] partial in
-            await self?.updateAnswer(partial, spoken: spoken, settings: settings, id: id)
+            // Explain waits for the validated storyboard before starting narration.
+            await self?.updateAnswer(partial, spoken: spoken && interaction != .explain, settings: settings, id: id)
         }
         try ensureCurrent(id)
         if settings.snapText && reply.proposal == nil {
@@ -110,26 +112,38 @@ extension Companion {
             // Only the native target being confirmed may be highlighted during review.
             reply.marks = ticket?.marker.map { [$0] } ?? []
         }
-        record(question, reply: reply, areas: areas)
+        var lesson = interaction == .explain && reply.proposal == nil ? reply.explanation : nil
+        if interaction == .explain && captureRevision != screenRevision {
+            if lesson?.steps.contains(where: { !$0.marks.isEmpty }) == true { lesson = nil }
+            reply.marks = []
+        }
+        record(question, reply: reply, areas: areas, explanation: lesson)
         currentQuestion = ""
         streaming = ""
-        if !reply.marks.isEmpty && areas.allSatisfy(\.stillConnected) {
-            drawing = Drawing(marks: reply.marks, areas: areas)
+        if let turn = conversation.turns.last, areas.allSatisfy(\.stillConnected) {
+            drawing = lastDrawings[turn.id]
         }
         suggestions = settings.showSuggestions && ticket == nil ? reply.suggestions : []
-        if settings.showSubtitles { caption = reply.text }
+        if settings.showSubtitles { caption = drawing?.lesson?.step.line ?? reply.text }
         if let ticket {
             review = ticket
             route = .chat
             showPanel?()
         }
         if ticket == nil && drawing != nil && panelVisible() { showPanel?() }
+        var silent = !spoken
         if spoken {
             phase = .speaking
-            do { try await narrator.finish(reply.text, preferences: settings) }
-            catch {
+            do {
+                if let lesson = drawing?.lesson {
+                    try await narrate(lesson, text: reply.text, settings: settings, id: id)
+                } else {
+                    try await narrator.finish(reply.text, preferences: settings)
+                }
+            } catch {
                 try ensureCurrent(id)
                 narrator.stop()
+                silent = true
                 errorMessage = safeMessage(error)
                 showPanel?()
             }
@@ -140,7 +154,8 @@ extension Companion {
             if fromVoice && interaction == .guide && !panelVisible() && compose.isEmpty && !suggestions.isEmpty {
                 floatingSuggestions = conversation.turns.last?.id
             }
-            expireDisplay()
+            if silent, drawing?.lesson != nil { playSilently() }
+            else { expireDisplay() }
             if !settings.showSubtitles && !spoken && !panelVisible() { showPanel?() }
         } else {
             expireReview(id: id)

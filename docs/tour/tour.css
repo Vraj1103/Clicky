@@ -1058,3 +1058,60 @@ dialog img {
     grid-row: 3;
   }
 }
+
+/* Scenario-based visual explanation, independent of recorded model evidence. */
+.visual-shell {
+  background: #111a2b;
+  border: 1px solid #2e3d58;
+  color: #f1f5ff;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.visual-header,
+.visual-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  padding: 16px clamp(12px, 3vw, 24px);
+}
+.visual-header { border-bottom: 1px solid #303e56; }
+.visual-footer { border-top: 1px solid #303e56; }
+.visual-examples,
+.visual-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+.visual-shell button {
+  background: #26334b;
+  color: #f1f5ff;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: .875rem;
+  min-height: 42px;
+}
+.visual-shell button[aria-pressed="true"],
+.visual-shell .visual-play {
+  background: #a2f0d5;
+  color: #112923;
+  font-weight: 700;
+}
+.visual-shell button:hover:not(:disabled) { box-shadow: inset 0 0 0 2px #82b1ee; }
+.visual-shell button:disabled { opacity: .45; cursor: default; }
+.visual-index { color: #b9c9e3; font: .8rem var(--mono); }
+#visual-stage { display: block; width: 100%; height: auto; max-height: 440px; background: #101827; }
+#visual-stage text { fill: #dbe7ff; font-weight: 650; }
+#visual-stage .visual-sub { fill: #b2c3df; font-weight: 500; }
+#visual-stage .visual-accent { fill: #b3f9e2; }
+.visual-transcript { flex: 1 1 340px; }
+.visual-transcript strong, .visual-transcript span { display: block; }
+.visual-transcript span { color: #bbcbe5; }
+.visual-reveal .visual-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: visual-stroke .55s cubic-bezier(.22,.61,.36,1) both;
+}
+.visual-reveal .visual-note { animation: visual-fade .28s .36s both; }
+@keyframes visual-stroke { from { stroke-dashoffset: 1; } }
+@keyframes visual-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .visual-reveal .visual-line, .visual-reveal .visual-note { animation: none; }
+}

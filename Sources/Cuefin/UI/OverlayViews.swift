@@ -46,7 +46,10 @@ struct MarkLayer: View {
         }
         .frame(width: display.width, height: display.height)
         .opacity(visible || !animate ? 1 : 0)
-        .onAppear { withAnimation(reduced ? nil : .easeOut(duration: 0.23)) { visible = true } }
+        .onAppear {
+            let duration = drawing.lesson == nil ? 0.23 : 0.55
+            withAnimation(reduced ? nil : .easeOut(duration: duration)) { visible = true }
+        }
         .allowsHitTesting(false)
     }
 
@@ -78,9 +81,12 @@ struct MarkLayer: View {
         if mark.type == .ring || mark.type == .box || mark.type == .point {
             path.fill(color.opacity(0.095))
         }
-        path.stroke(.white.opacity(0.94), style: StrokeStyle(lineWidth: 6.5, lineCap: .round, lineJoin: .round))
+        let drawn: CGFloat = drawing.lesson == nil || visible || reduced || !animate ? 1 : 0
+        path.trim(from: 0, to: drawn)
+            .stroke(.white.opacity(0.94), style: StrokeStyle(lineWidth: 6.5, lineCap: .round, lineJoin: .round))
             .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
-        path.stroke(color, style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+        path.trim(from: 0, to: drawn)
+            .stroke(color, style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
     }
 }
 

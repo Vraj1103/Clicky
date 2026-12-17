@@ -22,6 +22,7 @@ struct Drawing {
     let id = UUID()
     let marks: [Mark]
     let areas: [CaptureArea]
+    var lesson: LessonFrame? = nil
 }
 
 @MainActor
@@ -36,7 +37,7 @@ final class Companion: ObservableObject {
             }
             if oldValue.capture != preferences.capture || oldValue.model != preferences.model {
                 if review != nil { decline() }
-                clearDrawing()
+                screenChanged()
             }
         }
     }
@@ -94,6 +95,7 @@ final class Companion: ObservableObject {
     var autoStop: Task<Void, Never>?
     var fade: Task<Void, Never>?
     var generation = UUID()
+    private(set) var screenRevision: UInt64 = 0
     var awaitingRelease = false
     var dictationTarget: (app: TargetApp, focus: FieldFocus)?
     var lastDrawings: [UUID: Drawing] = [:]
@@ -198,11 +200,18 @@ final class Companion: ObservableObject {
         conversation = chat
     }
 
-    func record(_ question: String, reply: Reply, areas: [CaptureArea]) {
+    func record(_ question: String, reply: Reply, areas: [CaptureArea], explanation: Explanation? = nil) {
         if conversation.destination != destination { conversation = Conversation(destination: destination) }
         conversation.append(question, reply: reply)
-        if let turn = conversation.turns.last, !reply.marks.isEmpty {
-            lastDrawings[turn.id] = Drawing(marks: reply.marks, areas: areas)
+        if let turn = conversation.turns.last {
+            if let explanation {
+                let first = LessonFrame(turn: turn.id, explanation: explanation, index: 0,
+                                        screenRevision: screenRevision, displayID: NSScreen.underPointer?.displayID)
+                let relevant = first.anchored ? areas : []
+                lastDrawings[turn.id] = Drawing(marks: first.step.marks, areas: relevant, lesson: first)
+            } else if !reply.marks.isEmpty {
+                lastDrawings[turn.id] = Drawing(marks: reply.marks, areas: areas)
+            }
         }
         chats.removeAll { $0.id == conversation.id }
         chats.insert(conversation, at: 0)
@@ -262,19 +271,36 @@ final class Companion: ObservableObject {
         } catch { errorMessage = safeMessage(error) }
     }
 
+    /// A late model answer must not repaint a target after a scroll or an app switch.
+    /// These are event-based invalidations, not continuous observation or tracking.
+    func screenChanged() {
+        screenRevision &+= 1
+        if review == nil { clearDrawing() }
+    }
+
     func clearDrawing() {
+        if drawing?.lesson != nil {
+            fade?.cancel()
+            caption = ""
+        }
         if drawing != nil { drawing = nil }
     }
 
     func replay(_ turn: Exchange) {
-        guard !isBusy, review == nil else { return }
+        guard !isBusy, review == nil, !paused else { return }
         guard let saved = lastDrawings[turn.id], saved.areas.allSatisfy(\.stillConnected) else {
             notice = "This drawing was made on an earlier display layout. Ask again to refresh it."
             return
         }
-        drawing = Drawing(marks: saved.marks, areas: saved.areas)
+        if let lesson = saved.lesson, lesson.anchored, lesson.screenRevision != screenRevision {
+            notice = "The screen may have changed. Ask again for fresh highlights."
+            return
+        }
+        clearDrawing()
+        drawing = Drawing(marks: saved.marks, areas: saved.areas, lesson: saved.lesson)
         if panelVisible() { showPanel?() }
-        expireDisplay()
+        if saved.lesson != nil { playSilently() }
+        else { expireDisplay() }
     }
 
     func draftFollowUp(_ text: String, for turn: UUID) {
@@ -319,7 +345,7 @@ final class Companion: ObservableObject {
         }
         review = nil
         floatingSuggestions = nil
-        drawing = nil
+        clearDrawing()
         awaitingRelease = false
         dictating = false
         dictationTarget = nil

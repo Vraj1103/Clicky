@@ -56,9 +56,14 @@ def check_page(page, width):
         ring = page.locator("[data-anchor=sample-target]").bounding_box()
         for axis, size in [("x", "width"), ("y", "height")]:
             assert abs(actual[axis] + actual[size] / 2 - ring[axis] - ring[size] / 2) < 1, width
-        page.get_by_role("button", name=target + " in the sample document").click()
+        button = page.get_by_role("button", name=target + " in the sample document")
+        if width == 1024:
+            button.press("Enter")
+        else:
+            button.click()
     expect(page.locator("#visual-label")).to_contain_text("found the download")
     expect(page.locator("#demo-target")).to_be_hidden()
+    expect(page.locator("#visual-play")).to_be_focused()
     page.locator("[data-story=guide]").click()
     page.locator("#visual-next").click()
     expect(page.locator("#visual-label")).to_have_text("Choose PDF")

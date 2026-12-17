@@ -165,7 +165,7 @@ const storyScenes = {
     steps: [
       { title: "Open the Export menu", caption: "Click Export in the top-right corner of your trip notes.", target: [458, 26, 121, 46] },
       { title: "Choose PDF", caption: "Pick PDF if you want the layout to look the same on another computer.", target: [359, 84, 210, 50] },
-      { title: "Confirm the download", caption: "The summary is ready. Select Download to save your copy.", target: [400, 221, 142, 51] },
+      { title: "Confirm the download", caption: "Check the file name, then click Download to save the PDF.", target: [400, 221, 142, 51] },
     ],
   },
   concept: {
@@ -225,9 +225,9 @@ function renderVisual(animate) {
 
   $("#question").textContent = scene.question;
   demoTarget.hidden = !step.target || guideComplete;
+  visualRect(visualBase, 20, 20, 578, 374, "#fff", { rx: 19 });
   if (step.target) {
     // The document, menu and confirmation sheet are illustrations. The tour never opens a file.
-    visualRect(visualBase, 20, 20, 578, 374, "#fff", { rx: 19 });
     ["#ff6158", "#ffbc31", "#2dc948"].forEach((fill, i) =>
       visualNode(visualBase, "circle", { cx: 47 + 19 * i, cy: 49, r: 6, fill }));
     visualText(visualBase, "Trip notes", 309, 54, 16, { "text-anchor": "middle" });
@@ -259,7 +259,7 @@ function renderVisual(animate) {
     if (guideComplete) {
       visualText(visualOverlay, "✓  Demo complete", 416, 255, 16, { "text-anchor": "middle" });
       $("#visual-label").textContent = "You found the download button";
-      $("#visual-caption").textContent = "That’s the last step. This example doesn’t save a real file.";
+      $("#visual-caption").textContent = "Try Explain to see a diagram. This demo leaves your files untouched.";
       return;
     }
     const [x, y, w, h] = step.target;
@@ -275,14 +275,13 @@ function renderVisual(animate) {
       stroke: "#215dfa", "stroke-width": 3.4, rx: 13,
     });
     const label = ["Start here", "Choose PDF", "Save here"][visualStep];
-    const noteX = [390, 296, 270][visualStep], noteY = [109, 173, 295][visualStep];
+    const noteX = [390, 296, 270][visualStep], noteY = [109, 216, 295][visualStep];
     const note = visualNode(visualOverlay, "g", { class: "visual-note" });
     visualRect(note, noteX - 66, noteY - 18, 132, 36, "#215dfa", { rx: 18, stroke: "#fff", "stroke-width": 2 });
     visualText(note, label, noteX, noteY + 6, 17, { "text-anchor": "middle", class: "visual-accent" });
     visualLine(visualOverlay, `M${noteX} ${noteY - 20} Q${noteX + 5} ${y + h / 2} ${x - 9} ${y + h / 2}`, true);
     visualNode(visualOverlay, "use", { href: "#art-fin", x: x + w - 21, y: y + h - 10, width: 56, height: 56, class: "demo-fin" });
   } else {
-    visualRect(visualBase, 20, 20, 578, 374, "#fff", { rx: 19 });
     visualRect(visualBase, 20, 20, 578, 374, "url(#demo-dots)", { rx: 19 });
     visualNode(visualBase, "use", { href: "#art-fin", x: 48, y: 43, width: 32, height: 32 });
     visualText(visualBase, "Cuefin", 86, 67, 19);

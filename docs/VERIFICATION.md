@@ -36,13 +36,13 @@ Use `swift test` for the Swift checks. The browser tour verifies sample playback
 
 ## What ran on a Mac
 
-The [verification run for 0d054c6](https://github.com/Vraj1103/Clicky/actions/runs/49756614374) passed on Apple Silicon, Intel and Linux. Both Mac jobs ran 51 Swift tests each. They also ran a separate loopback HTTP suite, built the release app, verified the signature and unpacked ZIP, and launched the actual menu bar, welcome panel and chat. A temporary home directory exercised installation, replacement and a conflicting app name. Subsequent changes can increase the test count. See the latest workflow for the revision you plan to use.
+The [verification run for 20a28d5](https://github.com/Vraj1103/Clicky/actions/runs/50089381329) passed on Apple Silicon, Intel and Linux. Each Mac job passed 73 Swift tests. Linux passed 45 portable Swift tests. All three runners passed 36 loopback HTTP checks. Both Mac jobs built the release app, verified the signature and unpacked ZIP, and launched the menu bar, welcome panel and chat. A temporary home directory exercised installation, replacement and a conflicting app name. See the latest workflow for the revision you plan to use.
 
 - [Keychain integration](../Tests/CuefinMacTests/PrivacyTests.swift) writes and updates synthetic credentials on the macOS login keychain. Reset removes all matching entries while preserving an unrelated service.
 - [Screen to drawing](../Tests/CuefinMacTests/ScreenToDrawingTests.swift) feeds a fictional document through the native JPEG encoder, request builder, simulated response, parser and real click-through panel. It checks pointer placement and replay.
 - [Action review](../Tests/CuefinMacTests/ReviewTests.swift) simulates app and image changes to verify that stale or repeated approvals cannot dispatch another action.
 - [UI rendering](../Tests/CuefinMacTests/RenderTests.swift) uses SwiftUI and AppKit on Mac runners with invented data. The README images come from these renders.
-- [HTTP tests](../Tests/Integration/provider_roundtrip.py) run the compiled probe against a loopback server. Eight provider profiles, two response modes and two input types give 32 combinations, plus a blocked redirect and a redacted rate-limit error. These tests do not spend credits or establish access to any paid service.
+- [HTTP tests](../Tests/Integration/provider_roundtrip.py) run the compiled probe against a loopback server. Eight provider profiles, two response modes and two input types give 32 combinations. Four more checks cover a blocked redirect, a redacted rate-limit error, a question about a video frame and a visual explanation with screen sharing off. These tests do not spend credits or establish access to any paid service.
 
 ## A real local vision request
 

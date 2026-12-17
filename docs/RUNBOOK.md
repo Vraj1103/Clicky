@@ -27,7 +27,7 @@ make install
 open ~/Applications/Cuefin.app
 ```
 
-Look for a cursor with rays in the menu bar. Cuefin has no Dock icon. The welcome panel opens on first launch. Click **Try pointing** to preview the companion without sending a request.
+Look for a cursor with rays in the menu bar. Cuefin has no Dock icon. The welcome panel opens on first launch. Click **Try pointing**, then **Next step** to see how to share a fictional trip document. The demo uses no model, screen capture or clipboard.
 
 For development, run `make run` from the checkout. It opens `dist/Cuefin.app`. Quit the installed copy first. Avoid launching the bare SwiftPM executable for normal use because permissions belong to the signed app bundle.
 
@@ -91,7 +91,7 @@ In **Privacy**, add running apps to the exclusion list or enter comma-separated 
 | Esc | Cancel recording, selection, generation, speech or review, or clear a drawing |
 | Pin / expand | Keep chat open when clicking outside / enlarge the panel |
 
-When the panel is hidden, a voice answer can show suggested follow-ups at the top of the display. Click one to open an editable draft. In the chat panel, clicking a suggestion sends it directly using the current sharing mode. Turn suggestions off in **General**.
+When the panel is hidden, a voice answer can show suggested follow-ups at the top of the display. Click one to open an editable draft. Chat suggestions and example questions also prepare drafts. Check the screen selector and press Return to send. Clear a draft before choosing another prompt. Turn suggestions off in **General**.
 
 The default hold shortcut has a short delay to ignore brief taps. Voice input finishes automatically after 55 seconds. If VoiceOver or another app uses the same modifiers, choose an alternative or **Off** in **Settings → General**. You can also change pointer color, idle visibility, top-center hover, captions, suggestions, login behavior and instructions there.
 
@@ -105,11 +105,13 @@ Cuefin saves your placement on this Mac. If you disconnect a monitor or change r
 
 Choose **Try a YouTube question…** from the menu-bar icon’s right-click menu. This opens NASA’s public video in the default browser and puts an editable draft in a pinned panel. The browser contacts YouTube. Cuefin waits for you to send the question. [Follow the video walkthrough](FLIGHT.md) to compare the impact of selecting the title and description with the frame.
 
-### Guide and Agent
+### Guide, Explain and Agent
 
 Guide is the default. It provides explanations and drawings. Click **Show drawing** on an answer to replay its geometry during the current session. A replay can be stale if the underlying window moved. New screen questions refresh the image.
 
-Agent requires a shared display or area. Leave the target app in front and choose **Agent** in the composer. For a safe test, open a disposable TextEdit document and ask Cuefin to propose a click on a harmless toolbar button. Check the app name, target and action. Begin with **Decline**. Confirm that nothing changed. To run an action, ask again and press **Approve & continue** only after inspecting it.
+Choose **Explain** at the top of chat for a visual walkthrough. Try “How does a camera work?” with **No screen**. If your model returns a valid sequence, Cuefin shows a diagram or highlights alongside your work. Click a numbered step in the answer to revisit it after playback, or **Replay visuals** to start over silently. Screen highlights need a fresh question if the screen changes.
+
+Agent requires a shared display or area. Leave the target app in front and choose **Agent** at the top of chat. For a safe test, open a disposable TextEdit document and ask Cuefin to propose a click on a harmless toolbar button. Check the app name, target and action. Begin with **Decline**. Confirm that nothing changed. To run an action, ask again and press **Approve & continue** only after inspecting it.
 
 Each approval is single-use. Cuefin checks the current app, layout and a local image sample again before dispatch. It can click, scroll by a bounded amount, press a navigation key or insert one line in a suitable focused field with an empty selection. Approving a step can send another screenshot of that same area to the same model for the next suggestion. There are at most eight approved steps per task. Proposals expire 75 seconds after capture. Switching spaces, a layout change or Esc invalidates a pending review.
 

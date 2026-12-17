@@ -3,95 +3,118 @@ import CuefinCore
 
 struct Welcome: View {
     @ObservedObject var model: Companion
-    @State private var pointing = false
+    @State private var step = 0
     @Environment(\.accessibilityReduceMotion) private var reduced
+
+    private var instruction: String {
+        switch step {
+        case 1: return "First, open Share in the top-right corner."
+        case 2: return "Choose Copy Link to share your trip."
+        default: return "How do I share my trip notes?"
+        }
+    }
 
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
-                welcomeContent
-                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                VStack(spacing: 0) {
+                    Spacer(minLength: 22)
+                    illustration.overlay(PanelDragArea().help("Drag to move"))
+                    HStack(spacing: 7) {
+                        Image(systemName: step == 0 ? "bubble.left" : "cursorarrow.rays")
+                            .foregroundStyle(Color.ink)
+                        Text(instruction).font(.rounded(14, .semibold))
+                    }
+                    .accessibilityElement(children: .combine)
+                    .padding(.bottom, 14)
+                    Button {
+                        withAnimation(reduced ? nil : .spring(response: 0.55, dampingFraction: 0.8)) {
+                            step = (step + 1) % 3
+                        }
+                    } label: {
+                        Label(["Try pointing", "Next step", "Reset demo"][step],
+                              systemImage: ["play.fill", "arrow.right", "arrow.counterclockwise"][step])
+                            .foregroundStyle(Color.ink)
+                    }.buttonStyle(Quiet()).accessibilityHint(instruction)
+                    Spacer(minLength: 26)
+                    VStack(spacing: 9) {
+                        Text("Hi, I’m Cuefin.").font(.rounded(34, .bold)).tracking(-1)
+                        Text("Ask about your screen. I’ll point to the next click or draw how it works.")
+                            .font(.system(size: 16)).foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center).lineSpacing(3)
+                            .fixedSize(horizontal: false, vertical: true).frame(maxWidth: 308)
+                    }
+                    Spacer(minLength: 28)
+                    VStack(spacing: 13) {
+                        Button { model.route = .connect } label: {
+                            HStack { Text("Connect a model"); Image(systemName: "arrow.right") }
+                        }.buttonStyle(Filled())
+                        if model.preferences.onboarded {
+                            Button("Back to chat") { model.route = .chat }.buttonStyle(.plain)
+                        } else {
+                            Label("Use your own key or run locally.", systemImage: "lock")
+                                .footnoteStyle()
+                        }
+                    }
+                    .frame(maxWidth: 390).padding(.horizontal, 26).padding(.bottom, 26)
+                }
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
     }
 
-    private var welcomeContent: some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 22)
-            illustration.overlay(PanelDragArea().help("Drag to move"))
-            Spacer(minLength: 18)
-            VStack(spacing: 12) {
-                Text("Hi, I’m Cuefin.").font(.rounded(34, .bold)).tracking(-0.9)
-                Text("Ask about anything on your screen. I’ll talk you through it and point to the next click.")
-                    .font(.rounded(16, .medium)).foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center).lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true).frame(maxWidth: 320)
-                Button {
-                    withAnimation(reduced ? nil : .spring(response: 0.65, dampingFraction: 0.76)) { pointing.toggle() }
-                } label: {
-                    Label(pointing ? "Reset demo" : "Try pointing", systemImage: pointing ? "arrow.counterclockwise" : "cursorarrow.rays")
-                        .font(.rounded(14, .semibold)).foregroundStyle(Color.ocean)
-                }.buttonStyle(.plain).padding(.top, 6)
-            }
-            Spacer(minLength: 24)
-            VStack(spacing: 13) {
-                Button { model.route = .connect } label: {
-                    HStack { Text("Connect a model"); Image(systemName: "arrow.right") }
-                }.buttonStyle(Filled())
-                Text("No Cuefin account. Bring a key or run locally.").footnoteStyle()
-            }
-            .padding(.horizontal, 26).padding(.bottom, 25)
-        }
-    }
-
     private var illustration: some View {
         ZStack {
+            RadialGradient(colors: [.ocean.opacity(0.16), .clear], center: .center,
+                           startRadius: 20, endRadius: 215)
             Dots(spacing: 15)
-                .mask(RadialGradient(colors: [.black, .black.opacity(0.92), .clear],
-                                     center: .center, startRadius: 10, endRadius: 230))
+                .mask(RadialGradient(colors: [.black, .clear], center: .center,
+                                     startRadius: 90, endRadius: 220))
             VStack(spacing: 0) {
                 HStack(spacing: 5) {
                     ForEach([Color.red, .orange, .green], id: \.self) { color in
-                        Circle().fill(color.opacity(0.78)).frame(width: 8, height: 8)
+                        Circle().fill(color.opacity(0.86)).frame(width: 8, height: 8)
                     }
+                    Spacer()
+                    Text("Trip notes").font(.rounded(12, .semibold))
                     Spacer()
                     Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(Color.ocean).frame(width: 30, height: 30)
-                        .overlay(Circle().stroke(Color.ocean, lineWidth: pointing ? 2.2 : 0).scaleEffect(1.16))
-                }.padding(.horizontal, 12).frame(height: 40)
-                Divider()
-                HStack(spacing: 12) {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(Color.ocean.opacity(0.13))
-                        .overlay(Image(systemName: "photo").font(.system(size: 28)).foregroundStyle(Color.ocean.opacity(0.65)))
-                        .frame(width: 75, height: 64)
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach([95, 120, 80], id: \.self) { w in
-                            Capsule().fill(.secondary.opacity(0.17)).frame(width: CGFloat(w), height: 7)
-                        }
-                    }
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Color.ink).frame(width: 30, height: 30)
+                        .overlay(Circle().stroke(Color.ocean, lineWidth: step == 1 ? 2.5 : 0).scaleEffect(1.18))
+                }.padding(.horizontal, 12).frame(height: 44)
+                Coastline(scale: 0.49).frame(height: 88).clipShape(RoundedRectangle(cornerRadius: 9))
+                    .padding(.horizontal, 12)
+                HStack {
+                    Text("A weekend by the sea").font(.rounded(17, .bold))
                     Spacer()
-                }.padding(14)
+                    Image(systemName: "bookmark").foregroundStyle(.secondary)
+                }.padding(.horizontal, 16).frame(height: 45)
             }
-            .frame(width: 267).tile(15).shadow(color: .black.opacity(0.09), radius: 12, y: 8)
-            .offset(x: -15, y: 4)
-            if pointing {
+            .frame(width: 288).tile(17).shadow(color: .black.opacity(0.12), radius: 14, y: 9)
+            .offset(x: -8, y: 3)
+            if step == 1 {
                 Text("Share").font(.rounded(13, .bold)).foregroundStyle(.white)
-                    .padding(.horizontal, 12).padding(.vertical, 6)
-                    .background(Color.ocean, in: Capsule()).offset(x: 92, y: -83)
+                    .padding(.horizontal, 12).padding(.vertical, 5)
+                    .background(Color.actionBlue, in: Capsule()).offset(x: 109, y: -102)
                     .transition(.scale.combined(with: .opacity))
+            } else if step == 2 {
+                Label("Copy Link", systemImage: "link").font(.rounded(14, .semibold))
+                    .padding(.horizontal, 18).frame(height: 39).tile(10)
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.ocean, lineWidth: 2.5))
+                    .shadow(color: .black.opacity(0.2), radius: 6, y: 3).offset(x: 68, y: -17)
+                    .transition(.scale(scale: 0.92).combined(with: .opacity))
             }
             Fin(color: model.preferences.cursorColor.tint)
-                .frame(width: pointing ? 54 : 77, height: pointing ? 54 : 77)
-                .rotationEffect(.degrees(pointing ? 0 : 8))
-                .shadow(color: Color.ocean.opacity(0.23), radius: 8, y: 5)
-                .offset(x: pointing ? 127 : 83, y: pointing ? -6 : 62)
+                .frame(width: step == 0 ? 72 : 48, height: step == 0 ? 72 : 48)
+                .rotationEffect(.degrees(step == 0 ? 8 : 0))
+                .shadow(color: Color.ocean.opacity(0.23), radius: 7, y: 4)
+                .offset(x: step == 1 ? 142 : 104, y: step == 0 ? 76 : step == 1 ? -32 : 16)
         }
-        .frame(height: 230)
+        .frame(height: 250)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(pointing ? "Cuefin points to the Share button at the top right." : "Example window with a Share button.")
+        .accessibilityLabel("Example trip document. " + instruction)
     }
 }
 

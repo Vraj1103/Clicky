@@ -33,7 +33,7 @@ struct ExplanationOverlay: View {
         .frame(width: displaySize.width, height: displaySize.height)
         .allowsHitTesting(false)
         .onAppear {
-            guard !reduced && animate else { return }
+            guard !reduced && animate else { shown = true; return }
             withAnimation(.easeOut(duration: 0.48)) { shown = true }
         }
     }
@@ -52,46 +52,47 @@ struct ExplanationOverlay: View {
 
     private var board: some View {
         VStack(alignment: .leading, spacing: 11) {
-            HStack(spacing: 8) {
-                Fin(color: color).frame(width: 21, height: 21)
-                Text("CUEFIN   /   EXPLAIN").tracking(1.4)
+            HStack(spacing: 7) {
+                Fin(color: color, edged: false).frame(width: 20, height: 20)
+                Text("Cuefin").font(.rounded(14, .bold))
                 Spacer()
-                Text("\(frame.index + 1) OF \(frame.explanation.steps.count)").monospacedDigit()
+                HStack(spacing: 4) {
+                    ForEach(frame.explanation.steps.indices, id: \.self) { i in
+                        Capsule().fill(i <= frame.index ? color : Color.primary.opacity(0.15))
+                            .frame(width: i == frame.index ? 19 : 8, height: 5)
+                    }
+                }.accessibilityHidden(true)
+                Text("Step \(frame.index + 1) of \(frame.explanation.steps.count)")
+                    .font(.rounded(12, .semibold)).monospacedDigit().foregroundStyle(.secondary)
             }
-            .font(.rounded(10.5, .bold)).foregroundStyle(.white.opacity(0.75))
-            HStack(spacing: 5) {
-                ForEach(frame.explanation.steps.indices, id: \.self) { i in
-                    Capsule().fill(i <= frame.index ? color : Color.white.opacity(0.18)).frame(height: 3)
-                }
-            }.accessibilityHidden(true)
             Text(verbatim: frame.step.title)
-                .font(.rounded(19, .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                .font(.rounded(21, .bold)).tracking(-0.4).lineLimit(1).minimumScaleFactor(0.7)
             if !frame.step.flow.isEmpty {
                 HStack(spacing: 5) {
                     ForEach(frame.step.flow.indices, id: \.self) { index in
                         if index > 0 {
                             Image(systemName: "arrow.right")
-                                .font(.system(size: 12, weight: .bold)).foregroundStyle(.white.opacity(0.7))
+                                .font(.system(size: 12, weight: .bold)).foregroundStyle(.secondary)
                                 .accessibilityHidden(true)
                         }
                         node(index)
                     }
-                }
+                }.padding(.vertical, 4)
             }
             if subtitles {
                 Text(verbatim: frame.step.line)
-                    .font(.rounded(14)).lineSpacing(2).lineLimit(4).minimumScaleFactor(0.76)
-                    .foregroundStyle(.white.opacity(0.90))
+                    .font(.system(size: 14)).lineSpacing(2).lineLimit(4).minimumScaleFactor(0.76)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .foregroundStyle(.white)
-        .background(Color(red: 0.063, green: 0.088, blue: 0.15).opacity(0.98),
-                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(.white.opacity(0.2)))
-        .shadow(color: .black.opacity(0.25), radius: 15, y: 6)
+        .background {
+            Dots(spacing: 13).opacity(0.55)
+                .mask(LinearGradient(colors: [.clear, .black, .clear], startPoint: .top, endPoint: .bottom))
+        }
+        .tile(21)
+        .shadow(color: .black.opacity(0.22), radius: 16, y: 7)
     }
 
     private func node(_ index: Int) -> some View {
@@ -100,14 +101,23 @@ struct ExplanationOverlay: View {
         let visited = frame.explanation.steps.prefix(frame.index).contains {
             $0.flow == flow && $0.focus == index + 1
         }
-        let background = active ? color.opacity(0.72) : (visited ? color.opacity(0.30) : Color.white.opacity(0.09))
-        let border = active || visited ? color : Color.white.opacity(0.14)
+        let tint: Color = [Color.ocean, .purple, .teal, .orange][index % 4]
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         return Text(verbatim: flow[index])
-            .font(.rounded(13, .semibold)).lineLimit(2).multilineTextAlignment(.center)
+            .font(.rounded(13, active ? .bold : .semibold)).lineLimit(2).multilineTextAlignment(.center)
             .minimumScaleFactor(0.72).padding(.horizontal, 5)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background(background, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(border, lineWidth: 1.5))
+            .background(tint.opacity(active ? 0.20 : 0.09), in: shape)
+            .overlay(shape.strokeBorder(tint.opacity(active ? 1 : 0.38), lineWidth: active ? 2 : 1))
+            .overlay(alignment: .topTrailing) {
+                if active || visited {
+                    Image(systemName: active ? "arrow.down.circle.fill" : "checkmark.circle.fill")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(.white, Color.actionBlue)
+                        .background(Color.tile, in: Circle())
+                        .offset(x: 4, y: -7).accessibilityHidden(true)
+                }
+            }
             .accessibilityValue(active ? "Current" : visited ? "Visited" : "")
             .scaleEffect(visible ? 1 : 0.87)
             .opacity(visible ? 1 : 0)

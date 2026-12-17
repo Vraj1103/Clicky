@@ -54,6 +54,24 @@ final class CompanionTests: XCTestCase {
         return model
     }
 
+    @MainActor func testPromptDraftDoesNotCaptureOrReplaceText() {
+        let model = session()
+        model.preferences.capture = .display
+        let focus = model.focusRequest
+        model.prepareDraft("Where is Share?")
+        XCTAssertEqual(model.compose, "Where is Share?")
+        XCTAssertNotEqual(focus, model.focusRequest)
+        model.prepareDraft("Replace this")
+        XCTAssertEqual(model.compose, "Where is Share?")
+        model.compose = ""
+        model.phase = .listening
+        model.prepareDraft("Interrupt")
+        XCTAssertTrue(model.compose.isEmpty)
+        XCTAssertNil(model.operation)
+        XCTAssertEqual((model.reader as? TestScreen)?.screensRequested, 0)
+        XCTAssertEqual(model.preferences.sharing, .display)
+    }
+
     @MainActor func testVoiceThroughHistoryAndSpeech() async throws {
         let model = session()
         var suppressed = 0

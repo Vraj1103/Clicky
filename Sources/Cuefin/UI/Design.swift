@@ -3,14 +3,21 @@ import CuefinCore
 
 extension Color {
     static let ocean = FinColor.ocean.tint
+    // Separate ink from the saturated cursor color so small labels work in both appearances.
+    static let ink = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.57, green: 0.75, blue: 1, alpha: 1)
+            : NSColor(srgbRed: 0.10, green: 0.31, blue: 0.80, alpha: 1)
+    })
+    static let actionBlue = Color(red: 0.12, green: 0.34, blue: 0.87)
     static let panelPaper = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0.105, green: 0.117, blue: 0.14, alpha: 1)
-            : NSColor(srgbRed: 0.975, green: 0.978, blue: 0.986, alpha: 1)
+            ? NSColor(srgbRed: 0.085, green: 0.097, blue: 0.125, alpha: 1)
+            : NSColor(srgbRed: 0.968, green: 0.974, blue: 0.988, alpha: 1)
     })
     static let tile = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0.155, green: 0.17, blue: 0.20, alpha: 1)
+            ? NSColor(srgbRed: 0.14, green: 0.157, blue: 0.195, alpha: 1)
             : NSColor.white
     })
     static let hairline = Color.primary.opacity(0.1)
@@ -122,7 +129,7 @@ struct IconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: icon).font(.system(size: 14, weight: .medium))
-                .foregroundStyle(selected ? Color.ocean : color.opacity(hover ? 1 : 0.74))
+                .foregroundStyle(selected ? Color.ink : color.opacity(hover ? 1 : 0.72))
                 .frame(width: size, height: size)
                 .background(selected ? Color.ocean.opacity(0.12) : Color.primary.opacity(hover ? 0.075 : 0), in: Circle())
                 .contentShape(Rectangle())
@@ -130,12 +137,13 @@ struct IconButton: View {
         .buttonStyle(.plain)
         .help(title)
         .accessibilityLabel(title)
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .onHover { hover = $0 }
     }
 }
 
 struct Filled: ButtonStyle {
-    var tint: Color = .ocean
+    var tint: Color = .actionBlue
     var compact = false
     @Environment(\.isEnabled) private var enabled
 
@@ -144,10 +152,15 @@ struct Filled: ButtonStyle {
             .font(.rounded(compact ? 13 : 15, .semibold))
             .padding(.horizontal, compact ? 13 : 18)
             .frame(maxWidth: compact ? nil : .infinity)
-            .frame(height: compact ? 33 : 43)
+            .frame(height: compact ? 34 : 45)
             .foregroundStyle(.white)
-            .background(tint.opacity(enabled ? (configuration.isPressed ? 0.8 : 1) : 0.48),
-                        in: RoundedRectangle(cornerRadius: compact ? 10 : 13, style: .continuous))
+            .background {
+                let shape = RoundedRectangle(cornerRadius: compact ? 10 : 14, style: .continuous)
+                shape.fill(tint.gradient)
+                    .overlay(shape.strokeBorder(.white.opacity(0.16), lineWidth: 1))
+                    .shadow(color: tint.opacity(configuration.isPressed ? 0 : 0.18), radius: 5, y: 3)
+            }
+            .opacity(enabled ? 1 : 0.48)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .contentShape(Rectangle())
     }
@@ -197,7 +210,7 @@ struct SectionTitle: View {
     var title: String
     init(_ title: String) { self.title = title }
     var body: some View {
-        Text(title).font(.rounded(13, .semibold)).foregroundStyle(.secondary)
+        Text(title).font(.rounded(13, .semibold))
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

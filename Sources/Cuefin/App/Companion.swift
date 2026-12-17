@@ -303,6 +303,13 @@ final class Companion: ObservableObject {
         else { expireDisplay() }
     }
 
+    /// A prompt never initiates screen capture or replaces an unfinished question.
+    func prepareDraft(_ prompt: String) {
+        guard !isBusy, review == nil, !paused, compose.trimmed.isEmpty else { return }
+        compose = prompt
+        focusRequest = UUID()
+    }
+
     func draftFollowUp(_ text: String, for turn: UUID) {
         guard turn == floatingSuggestions, conversation.turns.last?.id == turn, suggestions.contains(text),
               !isBusy, review == nil, !paused, mode == .guide, compose.isEmpty else { return }

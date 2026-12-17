@@ -27,7 +27,7 @@ struct ConversationView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 18) {
+                LazyVStack(alignment: .leading, spacing: 14) {
                     ForEach(model.conversation.turns) { turn in
                         UserBubble(message: turn.question)
                         AnswerCard(model: model, turn: turn)
@@ -51,16 +51,19 @@ struct ConversationView: View {
                         }.padding(13).tile()
                     }
                     if !model.isBusy && model.review == nil && !model.suggestions.isEmpty {
-                        VStack(alignment: .leading, spacing: 6) {
+                        VStack(alignment: .leading, spacing: 7) {
+                            Text("Follow up").font(.rounded(12, .semibold)).foregroundStyle(.secondary)
                             ForEach(Array(model.suggestions.enumerated()), id: \.offset) { _, suggestion in
-                                Button { model.send(suggestion) } label: {
-                                    HStack {
-                                        Text(suggestion).font(.rounded(13))
+                                Button { model.prepareDraft(suggestion) } label: {
+                                    HStack(spacing: 9) {
+                                        Text(suggestion).font(.system(size: 13, weight: .medium))
                                             .multilineTextAlignment(.leading).lineLimit(2)
                                         Image(systemName: "arrow.up.right").font(.system(size: 11)).foregroundStyle(.secondary)
                                     }
-                                    .padding(.vertical, 8).padding(.horizontal, 12).tile(12)
-                                }.buttonStyle(.plain)
+                                    .padding(.vertical, 9).padding(.horizontal, 12).tile(12)
+                                }.buttonStyle(.plain).disabled(!model.compose.trimmed.isEmpty)
+                                    .accessibilityHint("Draft this follow-up")
+                                    .help(model.compose.trimmed.isEmpty ? "Draft a follow-up" : "Finish or clear your draft first.")
                             }
                         }
                     }
@@ -69,10 +72,10 @@ struct ConversationView: View {
                 .frame(maxWidth: 650, alignment: .leading).padding(.horizontal, 21).padding(.vertical, 17)
             }
             .onAppear { proxy.scrollTo("end", anchor: .bottom) }
-            .onChange(of: model.currentQuestion) { _, _ in follow = true; proxy.scrollTo("end", anchor: .bottom) }
+            .onChange(of: model.currentQuestion) { _, _ in if !model.currentQuestion.isEmpty { follow = true; proxy.scrollTo("end", anchor: .bottom) } }
             .onChange(of: model.streaming) { _, _ in if follow { proxy.scrollTo("end", anchor: .bottom) } }
-            .onChange(of: model.conversation.turns.count) { _, _ in proxy.scrollTo("end", anchor: .bottom) }
-            .onChange(of: model.phase) { _, phase in if phase == .ready { proxy.scrollTo("end", anchor: .bottom) } }
+            .onChange(of: model.conversation.turns.count) { _, _ in if follow { proxy.scrollTo("end", anchor: .bottom) } }
+            .onChange(of: model.phase) { _, phase in if follow && phase == .ready { proxy.scrollTo("end", anchor: .bottom) } }
             .onReceive(NotificationCenter.default.publisher(for: NSScrollView.willStartLiveScrollNotification)) { _ in follow = false }
         }
     }
@@ -83,10 +86,11 @@ private struct UserBubble: View {
     var body: some View {
         HStack {
             Spacer(minLength: 36)
-            Text(message).font(.system(size: 14)).lineSpacing(2)
+            Text(message).font(.system(size: 14)).lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled).padding(.horizontal, 14).padding(.vertical, 10)
-                .background(Color.ocean.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .foregroundStyle(.white)
+                .background(Color.actionBlue.gradient, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
     }
 }
@@ -109,11 +113,15 @@ private struct AnswerCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Fin(color: model.preferences.cursorColor.tint, edged: false).frame(width: 18, height: 18)
-                Text("Cuefin").font(.rounded(13, .bold)).foregroundStyle(.secondary)
+                Fin(color: model.preferences.cursorColor.tint, edged: false).frame(width: 22, height: 22)
+                Text("Cuefin").font(.rounded(14, .bold))
             }
-            Text(styledText).font(.system(size: 15)).lineSpacing(4)
-                .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+            if let lesson = model.lastDrawings[turn.id]?.lesson {
+                LessonSteps(model: model, turn: turn, explanation: lesson.explanation)
+            } else {
+                Text(styledText).font(.system(size: 15)).lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+            }
             HStack(spacing: 2) {
                 IconButton(copied ? "checkmark" : "doc.on.doc", "Copy answer") {
                     UserExport.copy(turn.answer)
@@ -128,26 +136,56 @@ private struct AnswerCard: View {
                     catch { model.errorMessage = safeMessage(error) }
                 }
                 if let saved = model.lastDrawings[turn.id] {
+                    Spacer()
                     Button { model.replay(turn) } label: {
                         Label(saved.lesson == nil ? "Show drawing" : "Replay visuals",
                               systemImage: saved.lesson == nil ? "scribble.variable" : "arrow.counterclockwise")
-                            .font(.rounded(12, .semibold)).foregroundStyle(Color.ocean)
+                            .font(.rounded(12, .semibold)).foregroundStyle(Color.ink)
+                            .padding(.horizontal, 10).frame(height: 29)
+                            .background(Color.ocean.opacity(0.09), in: Capsule())
                     }.buttonStyle(.plain).disabled(model.isBusy || model.review != nil)
                 }
             }.padding(.leading, -6)
-            if let frame = model.drawing?.lesson, frame.turn == turn.id {
-                HStack(spacing: 6) {
-                    IconButton("chevron.left", "Previous visual") {
-                        model.seek(frame.index - 1, for: turn.id)
-                    }.disabled(model.isBusy || frame.index == 0)
-                    Text("\(frame.index + 1)/\(frame.explanation.steps.count)").monospacedDigit()
-                    Text(verbatim: frame.step.title).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                    IconButton("chevron.right", "Next visual") {
-                        model.seek(frame.index + 1, for: turn.id)
-                    }.disabled(model.isBusy || frame.index + 1 == frame.explanation.steps.count)
-                }.font(.rounded(12, .semibold)).padding(4).tile(12)
-            }
         }
+    }
+}
+
+/// Keep the explanation readable after its click-through desktop overlay fades.
+private struct LessonSteps: View {
+    @ObservedObject var model: Companion
+    let turn: Exchange
+    let explanation: Explanation
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(explanation.steps.indices, id: \.self) { index in
+                let step = explanation.steps[index]
+                let frame = model.drawing?.lesson
+                let active = frame?.turn == turn.id && frame?.index == index
+                HStack(alignment: .top, spacing: 10) {
+                    Button {
+                        if frame?.turn != turn.id { model.replay(turn) }
+                        model.seek(index, for: turn.id)
+                    } label: {
+                        Text("\(index + 1)").font(.rounded(13, .bold))
+                            .foregroundStyle(active ? Color.white : Color.ink)
+                            .frame(width: 28, height: 28)
+                            .background(active ? Color.actionBlue : Color.ocean.opacity(0.10), in: Circle())
+                    }.buttonStyle(.plain).disabled(model.isBusy || model.review != nil)
+                        .accessibilityLabel("Show step \(index + 1), \(step.title)")
+                        .accessibilityAddTraits(active ? .isSelected : [])
+                        .help("Show this step")
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: step.title).font(.rounded(14, .bold))
+                        Text(verbatim: step.line).font(.system(size: 14)).lineSpacing(2)
+                    }
+                    .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(11)
+                .background(Color.ocean.opacity(active ? 0.085 : 0), in: RoundedRectangle(cornerRadius: 12))
+            }
+        }.padding(3).tile()
     }
 }
 
@@ -158,7 +196,8 @@ struct ActionCard: View {
         VStack(alignment: .leading, spacing: 9) {
             HStack {
                 Label("Review step \(ticket.step) of \(ReviewTicket.stepLimit)", systemImage: "hand.raised.fill")
-                    .font(.rounded(12, .bold)).foregroundStyle(Color.orange)
+                    .font(.rounded(12, .bold)).padding(.horizontal, 9).padding(.vertical, 5)
+                    .background(Color.orange.opacity(0.16), in: Capsule())
                 Spacer()
                 Text(ticket.app.name).font(.rounded(12, .bold)).lineLimit(1)
             }

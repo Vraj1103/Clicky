@@ -226,7 +226,7 @@ final class OverlayController {
         for area in drawing.areas where drawing.marks.contains(where: { $0.screen == area.index }) {
             let content = MarkLayer(drawing: drawing, display: area.display, color: model.preferences.cursorColor.tint)
             let overlay = PassthroughPanel(frame: area.display,
-                level: NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1), content: content)
+                level: NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 2), content: content)
             overlay.orderFrontRegardless()
             canvases.append(overlay)
         }
@@ -252,12 +252,9 @@ final class OverlayController {
         if let area, let first = drawing.marks.first {
             let p = area.canvas.desktopPoint(first.target)
             anchor = CGPoint(x: p.x - display.minX, y: display.maxY - p.y)
-            for mark in drawing.marks {
-                let a = area.canvas.desktopPoint(mark.start)
-                let b = area.canvas.desktopPoint(mark.end)
-                let rect = CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y))
-                let margin = min(250, CGFloat(mark.label?.count ?? 0) * 8 + 24)
-                avoid.append(local(rect).insetBy(dx: -max(50, margin), dy: -66))
+            for item in PlacedMark.layout(drawing, on: display) {
+                avoid.append(item.target.insetBy(dx: -28, dy: -28))
+                if let label = item.label { avoid.append(label.insetBy(dx: -12, dy: -12)) }
             }
         }
         let bounds = local(screen.visibleFrame).insetBy(dx: 22, dy: 22)
@@ -265,7 +262,7 @@ final class OverlayController {
         let card = ExplanationPlacement.card(in: bounds, size: size, avoiding: avoid)
         let board = ExplanationOverlay(frame: lesson, displaySize: display.size, card: card, anchor: anchor,
                                        color: model.preferences.cursorColor.tint, subtitles: model.preferences.showSubtitles)
-        let panel = PassthroughPanel(frame: display, level: NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 2),
+        let panel = PassthroughPanel(frame: display, level: NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1),
                                      content: board)
         panel.orderFrontRegardless()
         canvases.append(panel)

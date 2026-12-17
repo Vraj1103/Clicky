@@ -51,6 +51,7 @@ struct GeneralSettings: View {
                                 .padding(-4))
                     }.buttonStyle(.plain).help(option.rawValue.capitalized)
                         .accessibilityLabel(option.rawValue.capitalized + " cursor")
+                        .accessibilityAddTraits(model.preferences.cursorColor == option ? .isSelected : [])
                 }
             }.padding(.horizontal, 16).padding(.vertical, 10).tile()
             VStack(alignment: .leading, spacing: 12) {

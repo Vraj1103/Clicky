@@ -109,9 +109,8 @@ struct ChatView: View {
     var body: some View {
         VStack(spacing: 0) {
             ChatHeader(model: model)
-            Divider().opacity(0.5)
+            ModePicker(model: model).padding(.horizontal, 16).padding(.bottom, 6)
             ZStack {
-                Dots().opacity(empty ? 0.72 : 0.28)
                 if model.paused {
                     VStack(spacing: 14) {
                         Image(systemName: "pause.circle").font(.system(size: 31)).foregroundStyle(.secondary)
@@ -119,11 +118,13 @@ struct ChatView: View {
                         Button("Resume") { model.togglePause() }.buttonStyle(Filled(compact: true))
                     }
                 } else if empty {
-                    ScrollView {
-                        Starter(model: model).frame(maxWidth: 420)
-                            .padding(.horizontal, 20).padding(.top, model.expanded ? 48 : 25).padding(.bottom, 16)
+                    GeometryReader { proxy in
+                        ScrollView {
+                            Starter(model: model)
+                                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
                     }
-                    .scrollBounceBehavior(.basedOnSize)
                 } else {
                     ConversationView(model: model)
                 }
@@ -131,98 +132,16 @@ struct ChatView: View {
             if let ticket = model.review {
                 ActionCard(model: model, ticket: ticket).padding(.horizontal, 15).padding(.bottom, 15)
             } else if !model.paused {
-                Composer(model: model)
+                Composer(model: model).frame(maxWidth: 690)
             }
         }
-    }
-}
-
-struct Starter: View {
-    @ObservedObject var model: Companion
-    private var screenOff: Bool { model.preferences.sharing == .off }
-    var body: some View {
-        VStack(spacing: 10) {
-            ZStack {
-                Circle().fill(Color.ocean.opacity(0.06)).frame(width: 92, height: 92)
-                Circle().fill(Color.ocean.opacity(0.07)).frame(width: 70, height: 70)
-                Fin(color: model.preferences.cursorColor.tint).frame(width: 54, height: 54)
-                    .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
-                    .rotationEffect(.degrees(7))
-                Image(systemName: "sparkle").font(.system(size: 16)).foregroundStyle(Color.ocean)
-                    .offset(x: 36, y: -28)
-            }
-            Text(model.mode == .agent ? "What should we do?" : "What can I help with?")
-                .font(.rounded(23, .bold)).tracking(-0.5)
-            if model.mode == .agent {
-                Text("I’ll propose one step at a time. You approve each action before it runs.")
-                    .multilineTextAlignment(.center).footnoteStyle().frame(maxWidth: 285)
-            } else if model.mode == .explain {
-                Text("Ask how something works. I can draw a visual explanation even with No screen.")
-                    .multilineTextAlignment(.center).footnoteStyle().frame(maxWidth: 285)
-            } else if model.chord != .off {
-                HStack(spacing: 5) {
-                    Text("Hold")
-                    ForEach(model.chord.rawValue.split(separator: " ").map(String.init), id: \.self) { key in Keycap(key) }
-                    Text("to talk, or type below.")
-                }.font(.rounded(13)).foregroundStyle(.secondary)
-            } else {
-                Text("Tap the microphone or type a question.").footnoteStyle()
-            }
-            VStack(spacing: 8) {
-                if model.mode != .agent {
-                    ShortcutRow(icon: "rectangle.3.group", title: "Explain with a diagram") {
-                        model.mode = .explain
-                        if model.compose.isEmpty { model.compose = "Explain how " }
-                        model.focusRequest = UUID()
-                    }
-                }
-                if screenOff && !model.preferences.model.textOnly {
-                    ShortcutRow(icon: "display", title: "Share my screen when I ask") {
-                        if Capability.screen.granted { model.preferences.capture = .display }
-                        else { model.settings(.privacy) }
-                    }
-                }
-                if !screenOff {
-                    ShortcutRow(icon: "viewfinder", title: "Explain what’s on my screen") {
-                        model.send("Explain what’s on my screen.")
-                    }
-                }
-                ShortcutRow(icon: "cursorarrow.rays", title: "Walk me through a task") {
-                    model.compose = "Walk me through how to "
-                    model.focusRequest = UUID()
-                }
-                ShortcutRow(icon: "command", title: "Find a keyboard shortcut") {
-                    model.compose = "What’s the Mac shortcut for "
-                    model.focusRequest = UUID()
-                }
-            }.padding(.top, 13).frame(maxWidth: 336)
-        }
-    }
-}
-
-struct ShortcutRow: View {
-    let icon: String
-    let title: String
-    let action: () -> Void
-    @State private var hover = false
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                Image(systemName: icon).frame(width: 21).foregroundStyle(Color.ocean)
-                Text(title).font(.rounded(13, .medium))
-                Spacer()
-                Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .medium)).foregroundStyle(.tertiary)
-            }
-            .padding(.horizontal, 13).frame(height: 42).tile(12)
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.ocean.opacity(hover ? 0.5 : 0)))
-            .contentShape(Rectangle())
-        }.buttonStyle(.plain).onHover { hover = $0 }
     }
 }
 
 struct Composer: View {
     @ObservedObject var model: Companion
     @FocusState private var focused: Bool
+    private var needsScreen: Bool { model.mode == .agent && model.preferences.sharing == .off }
 
     var body: some View {
         VStack(spacing: 10) {
@@ -239,71 +158,72 @@ struct Composer: View {
                 }.padding(.horizontal, 12).frame(height: 66).tile(18)
             } else {
                 VStack(spacing: 10) {
-                    TextField(model.mode == .agent ? "Describe a task…" : "Ask Cuefin…",
+                    TextField(model.mode.placeholder,
                               text: $model.compose, axis: .vertical)
                         .textFieldStyle(.plain).font(.system(size: 15))
                         .focused($focused).lineLimit(1...5)
                         .padding(.horizontal, 5).padding(.top, 5)
                         .onKeyPress(.return, phases: .down) { press in
                             if press.modifiers.contains(.shift) { return .ignored }
-                            model.send(model.compose)
+                            if !needsScreen { model.send(model.compose) }
                             return .handled
                         }
                         .onChange(of: model.focusRequest) { _, _ in focused = true }
                         .onAppear { if model.panelVisible() { focused = true } }
                         .accessibilityLabel("Question")
                     HStack(spacing: 6) {
-                        Menu {
-                            ForEach(InteractionMode.allCases, id: \.self) { mode in
-                                Button(mode.rawValue.capitalized) { model.mode = mode }
-                            }
-                        } label: {
-                            HStack(spacing: 5) {
-                                Image(systemName: model.mode == .explain ? "rectangle.3.group" :
-                                      model.mode == .guide ? "cursorarrow" : "hand.tap")
-                                Text(model.mode.rawValue.capitalized)
-                                Image(systemName: "chevron.down").font(.system(size: 9))
-                            }.font(.rounded(12, .semibold)).padding(.horizontal, 10).frame(height: 29)
-                                .background(Color.ocean.opacity(0.09), in: Capsule())
-                        }
-                        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().disabled(model.isBusy)
-                        Menu {
-                            ForEach(CaptureMode.allCases, id: \.self) { option in
-                                Button {
-                                    guard option == .off || Capability.screen.granted else {
-                                        model.settings(.privacy)
-                                        return
+                        HStack(spacing: 6) {
+                            Image(systemName: model.preferences.sharing.icon)
+                            Menu {
+                                ForEach(CaptureMode.allCases, id: \.self) { option in
+                                    Button {
+                                        guard option == .off || Capability.screen.granted else {
+                                            model.settings(.privacy)
+                                            return
+                                        }
+                                        model.preferences.capture = option
+                                    } label: {
+                                        Label(option.rawValue, systemImage: model.preferences.sharing == option ? "checkmark" : option.icon)
                                     }
-                                    model.preferences.capture = option
-                                } label: {
-                                    Label(option.rawValue, systemImage: model.preferences.sharing == option ? "checkmark" : option.icon)
                                 }
+                            } label: {
+                                Text(model.preferences.sharing.rawValue)
                             }
-                        } label: {
-                            Label(model.preferences.sharing.rawValue, systemImage: model.preferences.sharing.icon)
-                                .font(.rounded(12, .medium))
-                                .foregroundStyle(model.preferences.sharing == .off ? Color.secondary : Color.ocean)
+                            .menuStyle(.borderlessButton).menuIndicator(.visible).fixedSize()
+                            .accessibilityLabel("Screen sharing")
+                            .accessibilityValue(model.preferences.sharing.rawValue)
+                            .disabled(model.isBusy || model.preferences.model.textOnly)
                         }
-                        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                        .disabled(model.isBusy || model.preferences.model.textOnly)
+                        .font(.rounded(13, .semibold))
+                        .foregroundStyle(model.preferences.sharing == .off ? Color.secondary : Color.ink)
+                        .padding(.leading, 10).padding(.trailing, 6).frame(height: 32)
+                        .background((model.preferences.sharing == .off ? Color.primary : .ocean).opacity(0.07),
+                                    in: RoundedRectangle(cornerRadius: 10))
                         Spacer(minLength: 0)
                         if model.isBusy {
-                            IconButton("stop.fill", "Stop", selected: true, size: 34) { model.cancel() }
+                            IconButton("stop.fill", "Stop", selected: true, size: 36) { model.cancel() }
+                        } else if needsScreen {
+                            Label("Choose a screen", systemImage: "arrow.left").font(.rounded(12, .semibold))
+                                .foregroundStyle(Color.ink).frame(height: 36)
+                        } else if model.compose.trimmed.isEmpty {
+                            Button { model.startListening(held: false) } label: {
+                                Label("Talk", systemImage: "waveform")
+                            }.buttonStyle(Filled(compact: true)).help("Start a voice question")
                         } else {
                             IconButton("mic", "Talk") { model.startListening(held: false) }
                             Button { model.send(model.compose) } label: {
                                 Image(systemName: "arrow.up").font(.system(size: 16, weight: .bold))
-                                    .foregroundStyle(.white).frame(width: 33, height: 33)
-                                    .background(Color.ocean.opacity(model.compose.trimmed.isEmpty ? 0.42 : 1), in: Circle())
+                                    .foregroundStyle(.white).frame(width: 36, height: 36)
+                                    .background(Color.actionBlue.gradient, in: Circle())
                             }
-                            .buttonStyle(.plain).disabled(model.compose.trimmed.isEmpty)
-                            .help("Send").accessibilityLabel("Send question")
+                            .buttonStyle(.plain).help("Send · Return").accessibilityLabel("Send question")
                         }
                     }
                 }
-                .padding(11).tile(17)
-                .overlay(RoundedRectangle(cornerRadius: 17).stroke(Color.ocean.opacity(focused ? 0.48 : 0)))
-                .shadow(color: .black.opacity(0.035), radius: 5, y: 2)
+                .padding(13).tile(19)
+                .overlay(RoundedRectangle(cornerRadius: 19, style: .continuous)
+                    .strokeBorder(Color.ocean.opacity(focused ? 0.65 : 0), lineWidth: 1.3))
+                .shadow(color: focused ? Color.ocean.opacity(0.09) : .black.opacity(0.05), radius: 9, y: 4)
             }
             HStack(spacing: 5) {
                 Button { model.settings(.model) } label: {
@@ -315,7 +235,7 @@ struct Composer: View {
                 }.buttonStyle(.plain).disabled(model.isBusy)
                 Spacer()
                 if model.isBusy {
-                    Text(model.phase.rawValue).foregroundStyle(Color.ocean)
+                    Text(model.phase.rawValue).foregroundStyle(Color.ink)
                 } else if model.drawing != nil {
                     Button("Clear drawing") { model.clearDrawing() }.buttonStyle(.plain)
                 } else {
@@ -324,7 +244,7 @@ struct Composer: View {
                               systemImage: model.preferences.speak == .never ? "speaker.slash" : "speaker.wave.2")
                     }.buttonStyle(.plain)
                 }
-            }.font(.rounded(11.5)).foregroundStyle(.secondary)
+            }.font(.rounded(12)).foregroundStyle(.secondary)
                 .padding(.leading, 6).padding(.trailing, 14)
         }.padding(.horizontal, 15).padding(.top, 8).padding(.bottom, 14)
     }

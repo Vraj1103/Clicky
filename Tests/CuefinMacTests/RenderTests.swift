@@ -53,6 +53,33 @@ final class RenderTests: XCTestCase {
         model.route = .chat
         try render(Panel(model: model), "chat")
         try render(Panel(model: model), "chat-dark", .dark)
+        try render(Panel(model: model), "chat-compact", width: 380, height: 420)
+        model.mode = .agent
+        model.preferences.capture = .off
+        try render(Panel(model: model), "agent-no-screen", .dark, width: 380, height: 520)
+        model.mode = .explain
+        try render(Panel(model: model), "explain")
+        let example = """
+        Light enters the lens.
+        The sensor records it.
+        The camera saves a picture.
+        <cue>{"steps":[{"title":"Let in light","flow":["Lens","Sensor","Photo"],"focus":1},{"title":"Capture the light","flow":["Lens","Sensor","Photo"],"focus":2},{"title":"Save the image","flow":["Lens","Sensor","Photo"],"focus":3}]}</cue>
+        """
+        let explanation = try Guidance.parse(example, screens: [], mode: .explain)
+        model.record("How does a camera work?", reply: explanation, areas: [], explanation: explanation.explanation)
+        let turn = try XCTUnwrap(model.conversation.turns.last)
+        model.replay(turn)
+        model.seek(1, for: turn.id)
+        let frame = try XCTUnwrap(model.drawing?.lesson)
+        let board = ExplanationOverlay(frame: frame, displaySize: CGSize(width: 520, height: 305),
+                                       card: CGRect(x: 41, y: 35, width: 438, height: 235), anchor: nil,
+                                       color: .ocean, subtitles: true, animate: false)
+        try render(board, "diagram", width: 520, height: 305)
+        try render(board, "diagram-dark", .dark, width: 520, height: 305)
+        try render(Panel(model: model), "lesson")
+        model.newChat()
+        model.mode = .guide
+        model.preferences.capture = .display
         let display = CGRect(x: 0, y: 0, width: 1210, height: 730)
         let area = CaptureArea(index: 1, id: 0, display: display, frame: display, scale: 1)
         let mark = Mark(type: .point, screen: 1, x: 1131.0 / 1.21, y: 108.0 / 0.73, label: "Share")

@@ -2,7 +2,44 @@ import AppKit
 import CuefinCore
 import SwiftUI
 
-/// Convert from model coordinates to AppKit points, then into the overlay's top-left space.
+/// Resolve crop and display coordinates once. The lesson uses the same frames
+/// to keep the board away from both the highlights and their labels.
+struct PlacedMark {
+    let mark: Mark
+    let start: CGPoint
+    let end: CGPoint
+    let target: CGRect
+    var label: CGRect?
+
+    static func layout(_ drawing: Drawing, on display: CGRect) -> [PlacedMark] {
+        var result: [PlacedMark] = drawing.marks.compactMap { mark in
+            guard let area = drawing.areas.first(where: { $0.index == mark.screen }),
+                  area.display == display else { return nil }
+            func local(_ p: CGPoint) -> CGPoint {
+                let point = area.canvas.desktopPoint(p)
+                return CGPoint(x: point.x - display.minX, y: display.maxY - point.y)
+            }
+            let a = local(mark.start), b = local(mark.end)
+            let pad: CGFloat = mark.type == .point ? 21 : 5
+            let target = CGRect(x: min(a.x, b.x), y: min(a.y, b.y),
+                                width: abs(a.x - b.x), height: abs(a.y - b.y))
+                .insetBy(dx: -pad, dy: -pad)
+            return PlacedMark(mark: mark, start: a, end: b, target: target)
+        }
+        let sizes: [CGSize?] = result.map { item in
+            guard let label = item.mark.label, !label.isEmpty else { return nil }
+            let font = NSFont.systemFont(ofSize: 13, weight: .semibold)
+            let width = ceil((label as NSString).size(withAttributes: [.font: font]).width) + 34
+            let lines = min(3, max(1, ceil((width - 30) / 207)))
+            return CGSize(width: min(250, max(68, width)), height: 14 + 17 * lines)
+        }
+        let bounds = CGRect(x: 10, y: 35, width: display.width - 20, height: display.height - 45)
+        let frames = LabelPlacement.frames(in: bounds, targets: result.map(\.target), sizes: sizes)
+        for i in result.indices { result[i].label = frames[i] }
+        return result
+    }
+}
+
 struct MarkLayer: View {
     let drawing: Drawing
     let display: CGRect
@@ -11,46 +48,50 @@ struct MarkLayer: View {
     @State private var visible = false
     @Environment(\.accessibilityReduceMotion) private var reduced
 
-    private func local(_ p: CGPoint, _ area: CaptureArea) -> CGPoint {
-        let target = area.canvas.desktopPoint(p)
-        return CGPoint(x: target.x - display.minX, y: display.maxY - target.y)
-    }
-
     var body: some View {
+        let items = PlacedMark.layout(drawing, on: display)
         ZStack(alignment: .topLeading) {
             Color.clear
-            ForEach(Array(drawing.marks.enumerated()), id: \.offset) { _, mark in
-                if let area = drawing.areas.first(where: { $0.index == mark.screen }), area.display == display {
-                    let start = local(mark.start, area)
-                    let end = local(mark.end, area)
-                    let target = local(mark.target, area)
-                    shape(mark, from: start, to: end)
-                    if let label = mark.label, !label.isEmpty {
-                        let width = min(250, max(75, CGFloat(label.count) * 8 + 24))
-                        let above = min(start.y, end.y) - 45
-                        let beside = above < 35 && (mark.type == .point || mark.type == .note)
-                        let offset = beside ? (target.x > width + 46 ? -1.0 : 1.0) * (width/2 + 39) : 0
-                        let x = min(display.width - width/2 - 10, max(width/2 + 10, target.x + offset))
-                        let desiredY = beside ? target.y : (above < 35 ? max(start.y, end.y) + 49 : above)
-                        let y = max(22, min(display.height - 22, desiredY))
-                        Text(label)
-                            .font(.rounded(13, .bold)).lineLimit(1).minimumScaleFactor(0.8)
-                            .padding(.vertical, 7).padding(.horizontal, 13).frame(maxWidth: width)
-                            .foregroundStyle(.white).background(color, in: Capsule())
-                            .overlay(Capsule().stroke(.white, lineWidth: 1.5))
-                            .shadow(color: .black.opacity(0.18), radius: 5, y: 3)
-                            .position(x: x, y: y)
+            ForEach(items.indices, id: \.self) { i in
+                let item = items[i]
+                if let frame = item.label {
+                    leader(from: frame, to: item.target)
+                }
+                shape(item.mark, from: item.start, to: item.end)
+            }
+            ForEach(items.indices, id: \.self) { i in
+                if let label = items[i].mark.label, let frame = items[i].label {
+                    HStack(spacing: 6) {
+                        Circle().fill(color).frame(width: 7, height: 7)
+                        Text(verbatim: label)
+                            .font(.system(size: 13, weight: .semibold))
+                            .lineLimit(3).minimumScaleFactor(0.8)
                     }
+                    .padding(.horizontal, 9).frame(width: frame.width, height: frame.height)
+                    .foregroundStyle(Color.primary).tile(10)
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(color.opacity(0.65), lineWidth: 1.5))
+                    .shadow(color: .black.opacity(0.20), radius: 5, y: 3)
+                    .position(x: frame.midX, y: frame.midY)
                 }
             }
         }
         .frame(width: display.width, height: display.height)
-        .opacity(visible || !animate ? 1 : 0)
+        .opacity(visible || reduced || !animate ? 1 : 0)
         .onAppear {
-            let duration = drawing.lesson == nil ? 0.23 : 0.55
-            withAnimation(reduced ? nil : .easeOut(duration: duration)) { visible = true }
+            guard animate && !reduced else { visible = true; return }
+            withAnimation(.easeOut(duration: drawing.lesson == nil ? 0.32 : 0.48)) { visible = true }
         }
         .allowsHitTesting(false)
+    }
+
+    private func leader(from frame: CGRect, to target: CGRect) -> some View {
+        let path = Path { path in
+            path.move(to: CGPoint(x: frame.midX, y: frame.midY))
+            path.addLine(to: CGPoint(x: min(target.maxX, max(target.minX, frame.midX)),
+                                     y: min(target.maxY, max(target.minY, frame.midY))))
+        }
+        return path.stroke(.white.opacity(0.9), lineWidth: 3.5)
+            .overlay(path.stroke(color, lineWidth: 1.8))
     }
 
     @ViewBuilder private func shape(_ mark: Mark, from a: CGPoint, to b: CGPoint) -> some View {
@@ -81,7 +122,7 @@ struct MarkLayer: View {
         if mark.type == .ring || mark.type == .box || mark.type == .point {
             path.fill(color.opacity(0.095))
         }
-        let drawn: CGFloat = drawing.lesson == nil || visible || reduced || !animate ? 1 : 0
+        let drawn: CGFloat = visible || reduced || !animate ? 1 : 0
         path.trim(from: 0, to: drawn)
             .stroke(.white.opacity(0.94), style: StrokeStyle(lineWidth: 6.5, lineCap: .round, lineJoin: .round))
             .shadow(color: .black.opacity(0.2), radius: 3, y: 1)

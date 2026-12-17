@@ -46,12 +46,21 @@ For a development run, `make run` builds and opens `dist/Cuefin.app`. Use one co
 | Feature | How it works |
 | --- | --- |
 | Guide | Ask by voice or text. See streamed answers, captions, labels, rings, boxes, lines and arrows. Replay a drawing in the same session. |
+| Explain | Watch a diagram build alongside your work. Click a numbered step to revisit it, or replay the sequence without another model call. |
 | Screen context | Choose No screen, This display, Select area or All displays. Exclude apps and refine points with on-device text recognition. |
 | Agent | Review a proposed click, scroll, text insertion or navigation key. Each action needs separate approval. A changed target stops the task. |
 | Dictation | Hold **Option + Shift + D** in a supported field. Dictation skips screenshots and the chat model. |
 | Voice | Choose on-device recognition, Apple Speech, AssemblyAI or an OpenAI-compatible transcription API. Listen with a Mac voice, ElevenLabs or a compatible speech API. |
 | History | Search and export chats. Enable encrypted on-device persistence if you want chats after quitting. |
 | Personalization | Choose the cursor color, talk shortcut, speaking rate, custom terms and response preferences. Drag, resize, pin or expand the panel. Cuefin remembers its placement. |
+
+Choose **Guide**, **Explain** or **Agent** at the top of chat. Example questions and follow-ups open as drafts. Check the screen selector before sending.
+
+<p align="center">
+  <img src="docs/images/chat.png" alt="Guide mode with the talk shortcut and prompts" width="27%">
+  <img src="docs/images/lesson.png" alt="Three numbered steps explaining how a camera works" width="27%">
+  <img src="docs/images/diagram.png" alt="The matching diagram with the camera sensor highlighted" width="40%">
+</p>
 
 **Option + Shift + Space** toggles chat. Left-click the cursor icon in the menu bar to open Cuefin. Right-click for Pause, Settings and Quit.
 

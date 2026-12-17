@@ -28,6 +28,7 @@ def build():
     if not re.fullmatch(r"[0-9a-f]{7,40}", sha) or not all(type(n) is int and n > 0 for n in build_data.values()):
         raise ValueError("Invalid verification run metadata")
     page = (TOUR / "template.html").read_text(encoding="utf-8")
+    page = page.replace("<!-- PANORAMA -->", (TOUR / "coast.svg").read_text(encoding="utf-8"))
     page = page.replace("/* STYLES */", (TOUR / "tour.css").read_text(encoding="utf-8"))
     page = page.replace("/* LOGIC */", (TOUR / "tour.js").read_text(encoding="utf-8"))
     page = page.replace("@@repo@@", REPO).replace("@@sha@@", sha)
@@ -35,7 +36,7 @@ def build():
     for key, number in build_data.items():
         page = page.replace(f"@@{key}@@", str(number))
     for key, filename in {
-        "guide": "guide", "modelpic": "settings-Model", "voicepic": "settings-Voice",
+        "guide": "guide", "lesson": "lesson", "modelpic": "settings-Model", "voicepic": "settings-Voice",
         "review": "review", "dark": "response-dark",
     }.items():
         page = page.replace(f"@@{key}@@", image(DOCS / "images" / (filename + ".png")))

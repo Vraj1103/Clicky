@@ -1,8 +1,9 @@
 const $ = (sel) => document.querySelector(sel);
 const picks = Array.from(document.querySelectorAll(".pick"));
-const frames = [$("#current").getAttribute("src"), "@@modelpic@@", "@@voicepic@@", "@@review@@", "@@dark@@"];
+const frames = [$("#current").getAttribute("src"), "@@lesson@@", "@@modelpic@@", "@@voicepic@@", "@@review@@", "@@dark@@"];
 const descriptions = [
   "Native SwiftUI render with a sample document and response.",
+  "Native Explain mode with a three-step example about a camera.",
   "Native model settings with endpoint, API key and streaming controls.",
   "Native voice preferences, including device and service options.",
   "Native approval panel. The document and proposed click are examples.",
@@ -45,6 +46,7 @@ document.addEventListener("keydown", (e) => {
     e.ctrlKey ||
     modal.open ||
     e.target.closest("#visual-tour") ||
+    $("#tour").getBoundingClientRect().top > innerHeight / 2 ||
     $("#tour").getBoundingClientRect().bottom < 110
   )
     return;
@@ -159,21 +161,24 @@ $("#copy").onclick = async () => {
 const storyScenes = {
   guide: {
     name: "Export a document",
+    question: "How do I save my notes as a PDF?",
     steps: [
-      { title: "Find the export menu", caption: "Start in the toolbar. Open the Export menu in the top-right corner.", target: [495, 87, 150, 47] },
-      { title: "Choose PDF", caption: "Pick PDF if you want the layout to look the same on another computer.", target: [482, 163, 169, 46] },
-      { title: "Confirm the download", caption: "The summary is ready. Select Download to save your copy.", target: [473, 264, 160, 49] },
+      { title: "Open the Export menu", caption: "Click Export in the top-right corner of your trip notes.", target: [458, 26, 121, 46] },
+      { title: "Choose PDF", caption: "Pick PDF if you want the layout to look the same on another computer.", target: [359, 84, 210, 50] },
+      { title: "Confirm the download", caption: "The summary is ready. Select Download to save your copy.", target: [400, 221, 142, 51] },
     ],
   },
   concept: {
     name: "How a retry works",
+    question: "How do retries work?",
     steps: [
       { title: "The first attempt", caption: "A worker takes a job from the queue and calls a service.", flow: ["Queue", "Worker", "Service"], focus: 2 },
-      { title: "A temporary failure", caption: "If the service is temporarily unavailable, wait before putting the job back in the queue.", flow: ["Failure", "Wait", "Requeue"], focus: 2 },
-      { title: "Avoid a double write", caption: "Carry the same operation key on the retry so the service can recognize work it already finished.", flow: ["Retry", "Same key", "One write"], focus: 2 },
+      { title: "A temporary failure", caption: "If the service is down, wait before returning the job to the queue.", flow: ["Failure", "Wait", "Requeue"], focus: 2 },
+      { title: "Avoid a double write", caption: "Reuse the same key so the service can recognize a completed job.", flow: ["Retry", "Same key", "One write"], focus: 2 },
     ],
   },
 };
+const demoTarget = $("#demo-target");
 const visualBase = $("#visual-base");
 const visualOverlay = $("#visual-overlay");
 const svgNS = "http://www.w3.org/2000/svg";
@@ -192,7 +197,7 @@ function visualText(parent, text, x, y, size, extra = {}) {
 }
 function visualLine(parent, d, arrow = false) {
   return visualNode(parent, "path", {
-    d, pathLength: 1, class: "visual-line", fill: "none", stroke: "#9af2cf",
+    d, pathLength: 1, class: "visual-line", fill: "none", stroke: "#215dfa",
     "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round",
     ...(arrow ? { "marker-end": "url(#demo-tip)" } : {}),
   });
@@ -202,6 +207,7 @@ let visualStep = 0;
 let visualTimer = null;
 let visualPlaying = false;
 let visualPaused = false;
+let guideComplete = false;
 function renderVisual(animate) {
   const scene = storyScenes[visualScene];
   const step = scene.steps[visualStep];
@@ -214,51 +220,98 @@ function renderVisual(animate) {
   $("#visual-caption").textContent = step.caption;
   $("#visual-prev").disabled = visualStep === 0;
   $("#visual-next").disabled = visualStep === scene.steps.length - 1;
+  $("#visual-play").classList.toggle("playing", visualPlaying);
   $("#visual-play").textContent = visualPlaying ? "Pause" : visualPaused ? "Resume" : visualStep === 0 ? "Play" : "Replay";
 
+  $("#question").textContent = scene.question;
+  demoTarget.hidden = !step.target || guideComplete;
   if (step.target) {
-    visualRect(visualBase, 30, 38, 660, 284, "#1a2740", { stroke: "#40587d", rx: 16 });
-    visualText(visualBase, "Atlas / Project notes", 62, 117, 20);
-    visualRect(visualBase, 503, 90, 132, 38, "#324d75");
-    visualText(visualBase, "Export  ▾", 537, 115, 17);
-    visualText(visualBase, "Project summary", 62, 182, 23);
-    [262, 228, 246].forEach((width, i) => visualRect(visualBase, 63, 205 + i * 23, width, 7, "#3f557a"));
-    if (visualStep === 1) {
-      visualRect(visualBase, 472, 141, 188, 109, "#283e5d");
-      visualRect(visualBase, 489, 170, 156, 32, "#3d5c81");
-      visualText(visualBase, "PDF document", 506, 192, 17);
-      visualText(visualBase, "Plain text", 506, 225, 16, { class: "visual-sub" });
-    } else if (visualStep === 2) {
-      visualRect(visualBase, 458, 218, 208, 96, "#293e60");
-      visualText(visualBase, "Project summary.pdf", 478, 248, 16);
-      visualRect(visualBase, 479, 272, 147, 34, "#3d5c81");
-      visualText(visualBase, "Download", 508, 296, 17);
+    // The document, menu and confirmation sheet are illustrations. The tour never opens a file.
+    visualRect(visualBase, 20, 20, 578, 374, "#fff", { rx: 19 });
+    ["#ff6158", "#ffbc31", "#2dc948"].forEach((fill, i) =>
+      visualNode(visualBase, "circle", { cx: 47 + 19 * i, cy: 49, r: 6, fill }));
+    visualText(visualBase, "Trip notes", 309, 54, 16, { "text-anchor": "middle" });
+    visualNode(visualBase, "path", { d: "M20 78H598", stroke: "#e3e7ef" });
+    visualRect(visualBase, 464, 32, 109, 34, "#edf2fb");
+    visualText(visualBase, "Export", 480, 55, 16);
+    visualNode(visualBase, "path", { d: "M545 47l6 6 6-6", stroke: "#3b4257", "stroke-width": 2, fill: "none" });
+    visualText(visualBase, "Big Sur weekend", 52, 128, 30, { "letter-spacing": -1, "font-weight": 700 });
+    visualNode(visualBase, "use", { href: "#travel-map" });
+    visualNode(visualBase, "circle", { cx: 64, cy: 349, r: 10, fill: "#2165f8" });
+    visualNode(visualBase, "path", { d: "M59 349l4 4 6-8", stroke: "white", "stroke-width": 2, fill: "none" });
+    visualText(visualBase, "Plan the coastal drive", 86, 355, 17);
+    if (visualStep > 0) {
+      const sheet = visualNode(visualBase, "g", { class: "demo-sheet" });
+      if (visualStep === 1) {
+        visualRect(sheet, 352, 76, 224, 117, "#fff", { stroke: "#e4e9f1", rx: 13 });
+        visualRect(sheet, 363, 88, 202, 42, "#edf3ff");
+        visualText(sheet, "PDF document", 382, 115, 18);
+        visualText(sheet, "Plain text", 382, 164, 18, { class: "visual-sub" });
+      } else {
+        visualRect(sheet, 280, 155, 285, 140, "#fff", { stroke: "#e4e9f1", rx: 16 });
+        visualText(sheet, "Big Sur weekend.pdf", 306, 197, 19);
+        if (!guideComplete) {
+          visualRect(sheet, 406, 227, 130, 39, "#edf3ff");
+          visualText(sheet, "Download", 425, 253, 18);
+        }
+      }
+    }
+    if (guideComplete) {
+      visualText(visualOverlay, "✓  Demo complete", 416, 255, 16, { "text-anchor": "middle" });
+      $("#visual-label").textContent = "You found the download button";
+      $("#visual-caption").textContent = "That’s the last step. This example doesn’t save a real file.";
+      return;
     }
     const [x, y, w, h] = step.target;
-    const ring = visualRect(visualOverlay, x, y, w, h, "none", { pathLength: 1, class: "visual-line", stroke: "#9af2cf", "stroke-width": 3 });
-    ring.setAttribute("data-anchor", "sample-target");
-    const noteY = visualStep === 2 ? 278 : 157;
-    const arrowFrom = visualStep === 2 ? 406 : 427;
-    visualLine(visualOverlay, "M " + arrowFrom + " " + (noteY + 3) + " Q 462 " + (noteY + 3) + " " + (x - 9) + " " + (y + h / 2), true);
-    visualText(visualOverlay, ["Start here", "Keep the layout", "Save the file"][visualStep], arrowFrom - 9, noteY, 17, {
-      "text-anchor": "end", class: "visual-note visual-accent",
+    const targetName = ["Export", "PDF document", "Download"][visualStep];
+    demoTarget.setAttribute("aria-label", targetName + " in the sample document");
+    const { width, height } = $("#visual-stage").viewBox.baseVal;
+    Object.assign(demoTarget.style, {
+      left: ((x + w / 2) / width) * 100 + "%", top: ((y + h / 2) / height) * 100 + "%",
+      width: (w / width) * 100 + "%", height: (h / height) * 100 + "%",
     });
+    visualRect(visualOverlay, x, y, w, h, "none", {
+      pathLength: 1, class: "visual-line", "data-anchor": "sample-target",
+      stroke: "#215dfa", "stroke-width": 3.4, rx: 13,
+    });
+    const label = ["Start here", "Choose PDF", "Save here"][visualStep];
+    const noteX = [390, 296, 270][visualStep], noteY = [109, 173, 295][visualStep];
+    const note = visualNode(visualOverlay, "g", { class: "visual-note" });
+    visualRect(note, noteX - 66, noteY - 18, 132, 36, "#215dfa", { rx: 18, stroke: "#fff", "stroke-width": 2 });
+    visualText(note, label, noteX, noteY + 6, 17, { "text-anchor": "middle", class: "visual-accent" });
+    visualLine(visualOverlay, `M${noteX} ${noteY - 20} Q${noteX + 5} ${y + h / 2} ${x - 9} ${y + h / 2}`, true);
+    visualNode(visualOverlay, "use", { href: "#art-fin", x: x + w - 21, y: y + h - 10, width: 56, height: 56, class: "demo-fin" });
   } else {
-    visualText(visualBase, "RETRY / A BACKEND PATTERN", 40, 77, 16, { class: "visual-sub", "letter-spacing": 2 });
-    const xs = [40, 278, 516];
+    visualRect(visualBase, 20, 20, 578, 374, "#fff", { rx: 19 });
+    visualRect(visualBase, 20, 20, 578, 374, "url(#demo-dots)", { rx: 19 });
+    visualNode(visualBase, "use", { href: "#art-fin", x: 48, y: 43, width: 32, height: 32 });
+    visualText(visualBase, "Cuefin", 86, 67, 19);
+    visualText(visualBase, "Step " + (visualStep + 1) + " of 3", 558, 67, 16, { class: "visual-sub", "text-anchor": "end" });
+    visualText(visualBase, "How a retry works", 52, 131, 30);
+    const xs = [50, 237, 424];
     step.flow.forEach((label, i) => {
       const focused = i + 1 === step.focus;
-      const box = visualRect(visualBase, xs[i], 132, 164, 101, focused ? "#254b44" : "#22334f", { stroke: focused ? "#9af2cf" : "#54719e", "stroke-width": focused ? 2 : 1, rx: 15 });
+      const box = visualRect(visualBase, xs[i], 166, 145, 96, ["#e8f2ff", "#f0e8ff", "#d3f5ed"][i], {
+        stroke: ["#518fe1", "#935edb", "#40ad9e"][i], "stroke-width": focused ? 3 : 1, rx: 15,
+      });
       if (focused) box.setAttribute("data-focus", "true");
-      visualText(visualBase, "0" + (i + 1), xs[i] + 16, 159, 13, { class: "visual-sub" });
-      visualText(visualBase, label, xs[i] + 82, 192, 23, { "text-anchor": "middle" });
-      if (i < xs.length - 1) visualLine(visualOverlay, "M " + (xs[i] + 172) + " 182 H " + (xs[i + 1] - 10), true);
+      visualText(visualBase, "0" + (i + 1), xs[i] + 13, 192, 14, { class: "visual-sub" });
+      visualText(visualBase, label, xs[i] + 72, 228, 22, { "text-anchor": "middle" });
+      if (i < xs.length - 1) visualLine(visualOverlay, "M " + (xs[i] + 154) + " 214 h 22", true);
     });
-    visualText(visualOverlay, ["Pass the job to the service", "Back off, then try again", "Deduplicate at the destination"][visualStep],
-      360, 287, 18, { class: "visual-note visual-accent", "text-anchor": "middle" });
+    visualText(visualOverlay, ["Pass the job to the service", "Wait before trying again", "Write the result just once"][visualStep],
+      309, 328, 21, { class: "visual-note", "text-anchor": "middle" });
   }
 }
+demoTarget.onclick = () => {
+  stopVisual();
+  if (visualStep === storyScenes.guide.steps.length - 1) guideComplete = true;
+  else visualStep++;
+  renderVisual(true);
+  if (guideComplete) $("#visual-play").focus({ preventScroll: true });
+};
 function stopVisual() {
+  guideComplete = false;
   window.clearTimeout(visualTimer);
   visualTimer = null;
   visualPlaying = false;
@@ -293,6 +346,7 @@ $("#visual-play").onclick = () => {
     renderVisual(false);
     return;
   }
+  guideComplete = false;
   const resuming = visualPaused;
   visualPlaying = true;
   visualPaused = false;
@@ -303,7 +357,7 @@ $("#visual-play").onclick = () => {
 for (const [selector, delta] of [["#visual-prev", -1], ["#visual-next", 1]]) {
   $(selector).onclick = () => {
     stopVisual();
-    visualStep += delta;
+    visualStep = Math.max(0, Math.min(storyScenes[visualScene].steps.length - 1, visualStep + delta));
     renderVisual(true);
   };
 }

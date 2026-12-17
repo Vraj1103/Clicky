@@ -10,7 +10,7 @@ Open a completed [Verify run](https://github.com/Vraj1103/Clicky/actions/workflo
 make tour
 ```
 
-Open `dist/Cuefin-tour.html` in a browser. Select a panel to see the native Mac render. Under **Animations**, play the prepared screen walkthrough or retry diagram, pause or replay, or step through the captions by hand. The examples do not use a model or capture the screen. Under **Pointing test**, switch between the original input and the recorded result. **Replay point** animates the saved coordinates. The page works offline. GitHub links need a connection. Running the actual menu-bar app requires macOS.
+Open `dist/Cuefin-tour.html` in a browser. In **Guide**, click the highlighted Export, PDF document and Download controls in the sample trip notes. In **Explain**, explore a retry diagram. Play, pause or step through either example. Under **App tour**, select a panel to inspect the native Mac render. The examples do not use a model or capture the screen. Under **Pointing test**, switch between the original input and the recorded result. **Replay point** animates the saved coordinates. The page works offline. GitHub links need a connection. Running the actual menu-bar app requires macOS.
 
 To check a different vision model, save the JSON output from `cuefin-probe` using the same unmarked fixture. For example, with the local server [described below](#a-real-local-vision-request) running, use these commands.
 
@@ -28,7 +28,7 @@ Run `make run` on macOS 14.2 or later and configure your model and voice. Use a 
 
 1. Select **Explain** and ask “Show me how a retry avoids writing the same job twice, in three steps.” Choose **No screen**. Look for a diagram and a caption for each step. Follow the highlighted node as the explanation moves on.
 2. Open a fictional document, use **Select area**, then ask for a two- or three-step visual walkthrough of controls inside that region. Highlights should point to controls in the capture, and the overlay must not activate them.
-3. Replay and step backward and forward. Replay lets you inspect the visuals silently. Clear the drawing or start a new question during playback and make sure the old visuals disappear.
+3. Select the numbered steps in chat to move backward and forward, including after the original overlay fades. Replay lets you inspect the visuals silently. Clear the drawing or start a new question during playback and make sure the old visuals disappear.
 4. Change apps, move to another display, or scroll while the explanation is visible. Coordinates are tied to the captured frame, not a live content anchor. A scroll or external click should dismiss the overlay; ask again after the screen changes.
 5. Try with voice disabled and with Reduce Motion enabled. Captions and manual navigation should still work. With a remote voice, step timing is estimated from playback position, not provider word timestamps.
 

@@ -31,9 +31,9 @@ def check_page(page, width):
     page.context.set_offline(True)
     page.locator("#current").evaluate("e => e.decode()")
     snapshot("guide")
-    for index in range(5):
+    for index in range(6):
         page.locator(".pick").nth(index).click()
-        expect(page.locator("#num")).to_have_text(f"{index + 1} / 5")
+        expect(page.locator("#num")).to_have_text(f"{index + 1} / 6")
         expect(page.locator(".pick[aria-pressed=true]")).to_have_count(1)
         page.locator("#current").evaluate("e => e.decode()")
         assert page.locator("#current").evaluate("e => e.naturalWidth") == (1210 if not index else 434)
@@ -43,14 +43,23 @@ def check_page(page, width):
         page.keyboard.press("Escape")
         expect(page.locator("dialog")).to_be_hidden()
     page.locator("#next-screen").click()
-    expect(page.locator("#num")).to_have_text("1 / 5")
+    expect(page.locator("#num")).to_have_text("1 / 6")
     page.locator("#previous").click()
-    expect(page.locator("#num")).to_have_text("5 / 5")
+    expect(page.locator("#num")).to_have_text("6 / 6")
 
     page.locator("#visual-tour").scroll_into_view_if_needed()
     expect(page.locator("#visual-index")).to_have_text("Step 1 / 3")
     expect(page.locator("#visual-prev")).to_be_disabled()
     expect(page.locator("[data-anchor=sample-target]")).to_have_count(1)
+    for target in ["Export", "PDF document", "Download"]:
+        actual = page.locator("#demo-target").bounding_box()
+        ring = page.locator("[data-anchor=sample-target]").bounding_box()
+        for axis, size in [("x", "width"), ("y", "height")]:
+            assert abs(actual[axis] + actual[size] / 2 - ring[axis] - ring[size] / 2) < 1, width
+        page.get_by_role("button", name=target + " in the sample document").click()
+    expect(page.locator("#visual-label")).to_contain_text("found the download")
+    expect(page.locator("#demo-target")).to_be_hidden()
+    page.locator("[data-story=guide]").click()
     page.locator("#visual-next").click()
     expect(page.locator("#visual-label")).to_have_text("Choose PDF")
     expect(page.locator(".visual-line").first).to_have_css("animation-name", "none")
@@ -60,6 +69,7 @@ def check_page(page, width):
     expect(page.locator("#visual-index")).to_have_text("Step 2 / 3")
     page.locator("[data-story=concept]").click()
     expect(page.locator("#visual-label")).to_have_text("The first attempt")
+    expect(page.locator("#demo-target")).to_be_hidden()
     expect(page.locator("[data-anchor=sample-target]")).to_have_count(0)
     expect(page.locator("[data-focus=true]")).to_have_count(1)
     expect(page.locator(".visual-line")).to_have_count(2)

@@ -71,7 +71,7 @@ final class OverlayController {
             MainActor.assumeIsolated {
                 guard let self, self.model.review == nil else { return }
                 if self.model.floatingSuggestions != nil { self.model.floatingSuggestions = nil }
-                self.model.clearDrawing()
+                self.model.screenChanged()
             }
         }
     }
@@ -104,7 +104,7 @@ final class OverlayController {
     func layoutChanged() {
         model.floatingSuggestions = nil
         followUps.hide()
-        model.clearDrawing()
+        model.screenChanged()
         if model.review != nil { model.decline() }
         activeScreen = nil
         removeDrawing()
@@ -172,7 +172,7 @@ final class OverlayController {
             badge.show(at: CGRect(x: frame.midX - 137, y: frame.maxY - 71, width: 275, height: 70).integral)
         } else { badge.hide() }
         let hasText = model.phase == .listening ? !model.currentQuestion.isEmpty : !model.caption.isEmpty
-        if compact && hasText && model.preferences.showSubtitles {
+        if compact && hasText && model.preferences.showSubtitles && model.drawing?.lesson == nil {
             let width = min(640, frame.width - 32)
             var rect = CGRect(x: frame.midX - width/2, y: frame.minY + 22, width: width, height: 138)
             if let flight, rect.insetBy(dx: -30, dy: -35).contains(flight.target) {
@@ -234,6 +234,41 @@ final class OverlayController {
             flight = PointerFlight(origin: position ?? start, target: area.canvas.desktopPoint(mark.target),
                                    display: area.display, start: time)
         }
+        if let frame = drawing.lesson { installBoard(frame, drawing: drawing) }
+    }
+
+    private func installBoard(_ lesson: LessonFrame, drawing: Drawing) {
+        let area = drawing.areas.first { $0.index == drawing.marks.first?.screen }
+        let attached = NSScreen.screens.first { $0.displayID == (area?.id ?? lesson.displayID) }
+        guard let screen = attached ?? NSScreen.underPointer else { return }
+        let display = screen.frame
+        func local(_ rect: CGRect) -> CGRect {
+            CGRect(x: rect.minX - display.minX, y: display.maxY - rect.maxY, width: rect.width, height: rect.height)
+        }
+        var avoid = NSApp.windows.filter { $0 is CompanionPanel && $0.isVisible }.map {
+            local($0.frame).insetBy(dx: -12, dy: -12)
+        }
+        var anchor: CGPoint?
+        if let area, let first = drawing.marks.first {
+            let p = area.canvas.desktopPoint(first.target)
+            anchor = CGPoint(x: p.x - display.minX, y: display.maxY - p.y)
+            for mark in drawing.marks {
+                let a = area.canvas.desktopPoint(mark.start)
+                let b = area.canvas.desktopPoint(mark.end)
+                let rect = CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y))
+                let margin = min(250, CGFloat(mark.label?.count ?? 0) * 8 + 24)
+                avoid.append(local(rect).insetBy(dx: -max(50, margin), dy: -66))
+            }
+        }
+        let bounds = local(screen.visibleFrame).insetBy(dx: 22, dy: 22)
+        let size = CGSize(width: 438, height: 235)
+        let card = ExplanationPlacement.card(in: bounds, size: size, avoiding: avoid)
+        let board = ExplanationOverlay(frame: lesson, displaySize: display.size, card: card, anchor: anchor,
+                                       color: model.preferences.cursorColor.tint, subtitles: model.preferences.showSubtitles)
+        let panel = PassthroughPanel(frame: display, level: NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 2),
+                                     content: board)
+        panel.orderFrontRegardless()
+        canvases.append(panel)
     }
 
     private func removeDrawing() {

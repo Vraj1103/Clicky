@@ -4,7 +4,7 @@ import CoreGraphics
 import Foundation
 
 public enum InteractionMode: String, CaseIterable, Codable, Sendable {
-    case guide, agent
+    case guide, explain, agent
 }
 
 public struct Mark: Equatable, Codable, Sendable {
@@ -95,7 +95,7 @@ public struct Proposal: Equatable, Decodable, Sendable {
     }
 }
 
-private extension String {
+extension String {
     var isSingleLine: Bool {
         !unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) ||
             CharacterSet.newlines.contains($0) || (0x202A...0x202E).contains($0.value) ||
@@ -108,12 +108,15 @@ public struct Reply: Equatable, Sendable {
     public var marks: [Mark]
     public let suggestions: [String]
     public let proposal: Proposal?
+    public let explanation: Explanation?
 
-    public init(text: String, marks: [Mark] = [], suggestions: [String] = [], proposal: Proposal? = nil) {
+    public init(text: String, marks: [Mark] = [], suggestions: [String] = [], proposal: Proposal? = nil,
+                explanation: Explanation? = nil) {
         self.text = text
         self.marks = marks
         self.suggestions = suggestions
         self.proposal = proposal
+        self.explanation = explanation
     }
 }
 
@@ -154,6 +157,11 @@ public enum Guidance {
             .filter { $0.valid(on: screens) }.prefix(8)
         let suggestions = (body["next"] as? [String] ?? []).map(\.trimmed)
             .filter { !$0.isEmpty && $0.isSingleLine && $0.count <= 80 }.prefix(3)
+        if mode == .explain, body["action"] == nil, let steps = body["steps"],
+           let cues = decode(steps, as: [Explanation.Cue].self),
+           let explanation = Explanation(text: text, cues: cues, screens: screens) {
+            return Reply(text: text, suggestions: Array(suggestions), explanation: explanation)
+        }
         var proposal: Proposal?
         if mode == .agent, let action = body["action"],
            let candidate = decode(action, as: Proposal.self), candidate.valid(on: screens) {

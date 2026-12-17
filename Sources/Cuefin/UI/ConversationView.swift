@@ -127,13 +127,26 @@ private struct AnswerCard: View {
                     do { try UserExport.save(turn.answer, title: "Cuefin answer") }
                     catch { model.errorMessage = safeMessage(error) }
                 }
-                if !turn.marks.isEmpty && model.lastDrawings[turn.id] != nil {
+                if let saved = model.lastDrawings[turn.id] {
                     Button { model.replay(turn) } label: {
-                        Label("Show drawing", systemImage: "scribble.variable")
+                        Label(saved.lesson == nil ? "Show drawing" : "Replay visuals",
+                              systemImage: saved.lesson == nil ? "scribble.variable" : "arrow.counterclockwise")
                             .font(.rounded(12, .semibold)).foregroundStyle(Color.ocean)
                     }.buttonStyle(.plain).disabled(model.isBusy || model.review != nil)
                 }
             }.padding(.leading, -6)
+            if let frame = model.drawing?.lesson, frame.turn == turn.id {
+                HStack(spacing: 6) {
+                    IconButton("chevron.left", "Previous visual") {
+                        model.seek(frame.index - 1, for: turn.id)
+                    }.disabled(model.isBusy || frame.index == 0)
+                    Text("\(frame.index + 1)/\(frame.explanation.steps.count)").monospacedDigit()
+                    Text(verbatim: frame.step.title).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                    IconButton("chevron.right", "Next visual") {
+                        model.seek(frame.index + 1, for: turn.id)
+                    }.disabled(model.isBusy || frame.index + 1 == frame.explanation.steps.count)
+                }.font(.rounded(12, .semibold)).padding(4).tile(12)
+            }
         }
     }
 }

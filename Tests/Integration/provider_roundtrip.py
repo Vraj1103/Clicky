@@ -12,6 +12,9 @@ from threading import Thread
 ROOT = Path(__file__).resolve().parents[2]
 PROBE = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / ".build" / "debug" / "cuefin-probe"
 ANSWER = "Ready 🐟"
+LESSON = "Ask the cache.\nRead the value."
+STEPS = [{"title": "Lookup", "flow": ["App", "Cache"], "focus": 1},
+         {"title": "Hit", "flow": ["App", "Cache"], "focus": 2}]
 PICTURE = ROOT / "Tests" / "Fixtures" / "travel.jpg"
 FLIGHT = ROOT / "Tests" / "Fixtures" / "endeavour-context.jpg"
 EXAMPLE = json.loads((ROOT / "docs/evidence/flight.json").read_text(encoding="utf-8"))["context"][0]
@@ -70,6 +73,7 @@ class Fixture(BaseHTTPRequestHandler):
         assert path == self.path, (path, self.path)
         flight = EXAMPLE["question"].encode() in data
         guide = b"Where do I click to share this document?" in data
+        explain = b"Visual explanation mode" in data
         if guide or flight:
             assert b"Image 1. Top left (0,0)" in data
             if provider == "ollama":
@@ -84,13 +88,17 @@ class Fixture(BaseHTTPRequestHandler):
                 encoded = body["messages"][-1]["content"][1]["image_url"]["url"].split(",", 1)[1]
             assert base64.b64decode(encoded, validate=True) == (FLIGHT if flight else PICTURE).read_bytes()
         else:
-            assert b"Reply with the single word Ready" in data
+            assert (b"How does a cache work?" if explain else b"Reply with the single word Ready") in data
             assert b"data:image" not in data and b"inlineData" not in data and b'"images"' not in data
         content_type = "application/json"
         answer = EXAMPLE["response"]["answer"] if flight else (GUIDE if guide else ANSWER)
+        if explain:
+            answer = LESSON + "<cue>" + json.dumps({"steps": STEPS}) + "</cue>"
         pieces = [answer]
         if stream:
             split = len("Click Share.<cu") if guide else len("Ready ")
+            if explain:
+                split = len(LESSON + "<cu")
             pieces = [answer[:split], answer[split:]]
         if provider == "ollama":
             events = [{"message": {"content": t}, "done": t == pieces[-1]} for t in pieces]
@@ -152,6 +160,21 @@ def run(port, provider, streaming=True, guide=False):
     print("✓", provider, "stream" if streaming else "JSON", "guide" if guide else "text")
 
 
+def explain_without_screen(port):
+    env = dict(os.environ, CUEFIN_KEY=SECRET, CUEFIN_BASE_URL=f"http://127.0.0.1:{port}/compatible",
+               CUEFIN_MODEL="test-model", CUEFIN_STREAM="1")
+    command = [str(PROBE), "compatible", "--explain"]
+    result = subprocess.run(command, input="How does a cache work?\n", cwd=ROOT,
+                            capture_output=True, text=True, env=env, timeout=15)
+    assert not failures, failures
+    assert result.returncode == 0 and SECRET not in result.stderr + result.stdout, result
+    assert json.loads(result.stdout) == {
+        "answer": LESSON, "marks": [],
+        "explanation": {"steps": [dict(step, line=line, marks=[]) for step, line in zip(STEPS, LESSON.splitlines())]}
+    }
+    print("✓ compatible stream visual explanation without screen")
+
+
 def ask_about_video(port):
     env = dict(os.environ, CUEFIN_KEY=SECRET, CUEFIN_BASE_URL=f"http://127.0.0.1:{port}/compatible",
                CUEFIN_MODEL="test-model", CUEFIN_STREAM="1")
@@ -181,6 +204,7 @@ if __name__ == "__main__":
             run(server.server_port, "redirect")
             run(server.server_port, "error")
             ask_about_video(server.server_port)
-            assert len(requests) == len(PROVIDERS) * 4 + 3
+            explain_without_screen(server.server_port)
+            assert len(requests) == len(PROVIDERS) * 4 + 4
         finally:
             server.shutdown()

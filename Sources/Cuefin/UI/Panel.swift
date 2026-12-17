@@ -151,10 +151,13 @@ struct Starter: View {
                 Image(systemName: "sparkle").font(.system(size: 16)).foregroundStyle(Color.ocean)
                     .offset(x: 36, y: -28)
             }
-            Text(model.mode == .guide ? "What can I help with?" : "What should we do?")
+            Text(model.mode == .agent ? "What should we do?" : "What can I help with?")
                 .font(.rounded(23, .bold)).tracking(-0.5)
             if model.mode == .agent {
                 Text("I’ll propose one step at a time. You approve each action before it runs.")
+                    .multilineTextAlignment(.center).footnoteStyle().frame(maxWidth: 285)
+            } else if model.mode == .explain {
+                Text("Ask how something works. I can draw a visual explanation even with No screen.")
                     .multilineTextAlignment(.center).footnoteStyle().frame(maxWidth: 285)
             } else if model.chord != .off {
                 HStack(spacing: 5) {
@@ -166,6 +169,13 @@ struct Starter: View {
                 Text("Tap the microphone or type a question.").footnoteStyle()
             }
             VStack(spacing: 8) {
+                if model.mode != .agent {
+                    ShortcutRow(icon: "rectangle.3.group", title: "Explain with a diagram") {
+                        model.mode = .explain
+                        if model.compose.isEmpty { model.compose = "Explain how " }
+                        model.focusRequest = UUID()
+                    }
+                }
                 if screenOff && !model.preferences.model.textOnly {
                     ShortcutRow(icon: "display", title: "Share my screen when I ask") {
                         if Capability.screen.granted { model.preferences.capture = .display }
@@ -249,7 +259,8 @@ struct Composer: View {
                             }
                         } label: {
                             HStack(spacing: 5) {
-                                Image(systemName: model.mode == .guide ? "cursorarrow" : "hand.tap")
+                                Image(systemName: model.mode == .explain ? "rectangle.3.group" :
+                                      model.mode == .guide ? "cursorarrow" : "hand.tap")
                                 Text(model.mode.rawValue.capitalized)
                                 Image(systemName: "chevron.down").font(.system(size: 9))
                             }.font(.rounded(12, .semibold)).padding(.horizontal, 10).frame(height: 29)

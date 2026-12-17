@@ -6,7 +6,15 @@ import NaturalLanguage
 protocol Narrating: AnyObject {
     func stream(_ text: String, preferences: Preferences)
     func finish(_ text: String, preferences: Preferences) async throws
+    func finish(_ text: String, preferences: Preferences, progress: (Double) -> Void) async throws
     func stop()
+}
+
+extension Narrating {
+    func finish(_ text: String, preferences: Preferences, progress: (Double) -> Void) async throws {
+        try await finish(text, preferences: preferences)
+        progress(1)
+    }
 }
 
 @MainActor
@@ -25,6 +33,10 @@ final class Narrator: Narrating {
     }
 
     func finish(_ text: String, preferences: Preferences) async throws {
+        try await finish(text, preferences: preferences, progress: { _ in })
+    }
+
+    func finish(_ text: String, preferences: Preferences, progress: (Double) -> Void) async throws {
         let id = generation
         try Task.checkCancellation()
         if let route = preferences.activeAudio {
@@ -44,9 +56,11 @@ final class Narrator: Narrating {
             try await Task.sleep(for: .milliseconds(100))
         }
         while generation == id && (synthesizer.isSpeaking || player?.isPlaying == true) {
+            if let player, player.duration > 0 { progress(player.currentTime / player.duration) }
             try await Task.sleep(for: .milliseconds(80))
         }
         guard generation == id else { throw CancellationError() }
+        progress(1)
         player = nil
         sentences = SentenceQueue()
     }

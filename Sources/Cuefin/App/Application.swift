@@ -126,6 +126,8 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
             name: NSWorkspace.willSleepNotification, object: nil)
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(spaceChanged),
             name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(applicationChanged),
+            name: NSWorkspace.didActivateApplicationNotification, object: nil)
         overlays.start()
         if !model.preferences.onboarded || model.errorMessage != nil || CommandLine.arguments.contains("--show") {
             show()
@@ -152,6 +154,7 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func suspend() {
+        model.screenChanged()
         model.cancel()
         panel.orderOut(nil)
     }
@@ -159,7 +162,11 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
     @objc private func spaceChanged() {
         if model.review != nil { model.decline() }
         model.floatingSuggestions = nil
-        model.clearDrawing()
+        model.screenChanged()
+    }
+
+    @objc private func applicationChanged() {
+        model.screenChanged()
     }
 
     @objc private func statusClicked() {

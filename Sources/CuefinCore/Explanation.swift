@@ -45,7 +45,7 @@ public struct Explanation: Equatable, Encodable, Sendable {
             let title = cue.title.trimmed
             let nodes = (cue.flow ?? []).map(\.trimmed)
             let marks = cue.marks ?? []
-            guard readable(title, limit: 36), readable(line, limit: 140),
+            guard readable(title, limit: 36), readable(line, limit: matchedLocally ? 180 : 140),
                   !nodes.isEmpty || !marks.isEmpty || cue.visual != nil,
                   nodes.isEmpty || (2...4).contains(nodes.count),
                   nodes.allSatisfy({ readable($0, limit: 18) }),

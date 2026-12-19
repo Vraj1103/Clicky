@@ -1,0 +1,14 @@
+[
+  {
+    "model": "Qwen3-VL-2B-Instruct-Q8_0",
+    "question": "How can this jet carry a space shuttle? Show me in 3D.",
+    "input": "Tests/Fixtures/endeavour-context.jpg",
+    "raw": "The jet is a NASA 747 Shuttle Carrier Aircraft, which uses its large wings and engines to lift the space shuttle. The space shuttle is mounted on top of the aircraft, and the aircraft's engines provide the thrust needed to carry the shuttle. The aircraft's wings generate lift, which helps to keep the shuttle in the air. The aircraft's tail fins help to stabilize the shuttle during flight.\n\n<cue>{\"steps\":[{\"title\":\"Aircraft Structure\",\"visual\":{\"scene\":\"carrier\"},\"focus\":1},{\"title\":\"Lift and Thrust\",\"visual\":{\"scene\":\"lift\"},\"focus\":2},{\"title\":\"Stability and Control\",\"visual\":{\"scene\":\"carrier\"},\"focus\":3}]}</cue>"
+  },
+  {
+    "model": "Qwen3-VL-2B-Instruct-Q8_0",
+    "question": "Why is a water molecule bent? Show me each part in 3D.",
+    "input": null,
+    "raw": "Water molecules are bent due to the arrangement of electrons around the oxygen atom, which has two lone pairs and two bonding pairs. The oxygen atom is surrounded by four electron domains, resulting in a bent molecular geometry. This shape minimizes electron repulsion according to the VSEPR theory.\n\nThe bent shape of water is due to the repulsion between lone pairs and bonding pairs, which causes the H-O-H bond angle to be approximately 104.5 degrees.\n\n<cue>{\"steps\":[{\"title\":\"Electron Domains\",\"visual\":{\"model\":[{\"shape\":\"sphere\",\"at\":[0,0,0],\"size\":[60,60,60],\"color\":\"blue\",\"label\":\"Oxygen\"}]},{\"title\":\"Lone Pairs\",\"visual\":{\"model\":[{\"shape\":\"sphere\",\"at\":[0,100,0],\"size\":[40,40,40],\"color\":\"purple\",\"label\":\"Lone Pair 1\"}]},{\"title\":\"Bonding Pairs\",\"visual\":{\"model\":[{\"shape\":\"sphere\",\"at\":[0,150,0],\"size\":[40,40,40],\"color\":\"purple\",\"label\":\"Bonding Pair 1\"}]},{\"title\":\"Molecular Geometry\",\"visual\":{\"model\":[{\"shape\":\"triangle\",\"at\":[0,200,0],\"size\":[100,100,100],\"color\":\"teal\",\"label\":\"Bent\"}]}}}]}</cue>"
+  }
+]

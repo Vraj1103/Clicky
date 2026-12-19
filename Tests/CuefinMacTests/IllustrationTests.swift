@@ -128,18 +128,27 @@ final class IllustrationTests: XCTestCase {
             host.update(input, view: web)
             await fulfillment(of: [loaded], timeout: 20)
             XCTAssertEqual(web.url?.absoluteString, "about:blank")
-            let count = try await web.evaluateJavaScript("window.stage.regions.length", in: nil, in: .defaultClient)
-            XCTAssertEqual(count as? Int, i == 0 ? 5 : 4)
+            let count = try await evaluate("window.stage.regions.length", in: web)
+            XCTAssertEqual(count, i == 0 ? 5 : 4)
             if i == 0 {
-                let visible = try await web.evaluateJavaScript("new Set(window.stage.raster.ids).size", in: nil, in: .defaultClient)
-                XCTAssertEqual(visible as? Int, 6)
+                let visible = try await evaluate("new Set(window.stage.raster.ids).size", in: web)
+                XCTAssertEqual(visible, 6)
                 try await snapshot(web, name: "carrier", directory: directory)
-                _ = try await web.evaluateJavaScript("window.stage.turn(-1.25,0.43); window.stage.select(3,true);",
-                                                     in: nil, in: .defaultClient)
+                let picked = try await evaluate("window.stage.turn(-1.25,0.43); window.stage.select(3,true); window.stage.selected", in: web)
+                XCTAssertEqual(picked, 3)
                 try await snapshot(web, name: "carrier-turned", directory: directory)
                 XCTAssertEqual(chosen, 3)
             } else {
                 try await snapshot(web, name: "lift", directory: directory)
+            }
+        }
+    }
+
+    @MainActor private func evaluate(_ source: String, in web: WKWebView) async throws -> Int {
+        try await withCheckedThrowingContinuation { continuation in
+            web.evaluateJavaScript(source, in: nil, in: .defaultClient) { result in
+                do { continuation.resume(returning: try XCTUnwrap(result.get() as? Int)) }
+                catch { continuation.resume(throwing: error) }
             }
         }
     }

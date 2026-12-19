@@ -4,7 +4,7 @@ extension Explanation {
     /// Small or text-only models may ignore the drawing protocol. For a few
     /// recognizable subjects we can illustrate their exact sentences offline.
     /// Do not guess at screen positions, rewrite claims, or retry a paid call.
-    /// Invalid or mixed cue payloads never enter this fallback.
+    /// Only the visible answer enters this function, never a cue payload.
     static func matchingProse(_ text: String) -> Explanation? {
         guard text.utf8.count <= 4096, !text.contains("<"), !text.contains(">"),
               !text.contains("{"), !text.contains("`") else { return nil }
@@ -16,7 +16,8 @@ extension Explanation {
             subject = .turbofan
         } else if words.any("wings", "wing", "airfoil") && words.has("lift") && words.any("air", "airflow", "pressure") {
             subject = .lift
-        } else if words.any("water molecule", "h2o", "h₂o") && words.has("hydrogen") && words.has("oxygen") {
+        } else if words.any("water molecule", "water molecules", "h2o", "h₂o") &&
+                  words.any("hydrogen", "h o h") && words.has("oxygen") {
             subject = .water
         } else if words.any("orbit", "orbits", "orbiting") && words.has("sun") && words.any("planet", "planets", "earth") {
             subject = .orbit
@@ -33,7 +34,9 @@ extension Explanation {
         for line in lines {
             let terms = Terms(line)
             var scene = subject
-            if scene == .carrier && terms.has("lift") && terms.any("wing", "wings", "airflow") { scene = .lift }
+            if scene == .carrier && !terms.has("747") && terms.has("lift") && terms.any("wing", "wings", "airflow") {
+                scene = .lift
+            }
             let focus = scene.focus(for: terms)
             let label = focus.map { scene.parts[$0 - 1] } ?? scene.overview
             cues.append(Cue(title: label, flow: nil, focus: focus, marks: nil,
@@ -68,11 +71,11 @@ private extension Visual.Scene {
     func focus(for words: Terms) -> Int? {
         switch self {
         case .carrier:
+            if words.has("747") { return 2 }
             if words.any("tail", "fins", "stability") { return 5 }
             if words.any("mounted", "back", "on top") { return 1 }
             if words.any("engines", "engine", "thrust") { return 4 }
             if words.any("wing", "wings") { return 3 }
-            if words.has("747") { return 2 }
             if words.has("shuttle") { return 1 }
         case .lift:
             if words.any("downward", "downwards", "downwash", "air down") { return 4 }

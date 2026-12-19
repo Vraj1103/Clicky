@@ -149,15 +149,18 @@ public enum Guidance {
     public static func parse(_ raw: String, screens: Set<Int>, mode: InteractionMode) throws -> Reply {
         let text = visibleText(raw, final: true)
         guard !text.isEmpty else { throw CuefinError.emptyResponse }
-        if mode == .explain, raw.range(of: opening, options: .caseInsensitive) == nil {
-            return Reply(text: text, explanation: Explanation.matchingProse(text))
+        // An invalid story is never partially replayed. A small local matcher
+        // can use just the visible sentences, with no access to failed geometry.
+        func plain() -> Reply {
+            let fallback = mode == .explain ? Explanation.matchingProse(text) : nil
+            return Reply(text: text, explanation: fallback)
         }
         guard let tag = raw.range(of: opening, options: .caseInsensitive),
               let end = raw.range(of: closing, options: .caseInsensitive, range: tag.upperBound..<raw.endIndex),
               raw[end.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               let data = raw[tag.upperBound..<end.lowerBound].data(using: .utf8), data.count <= 16384,
               let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else { return Reply(text: text) }
+        else { return plain() }
 
         let decoder = JSONDecoder()
         func decode<T: Decodable>(_ item: Any, as: T.Type) -> T? {
@@ -173,6 +176,10 @@ public enum Guidance {
            let cues = decode(steps, as: [Explanation.Cue].self),
            let explanation = Explanation(text: text, cues: cues, screens: screens) {
             return Reply(text: text, suggestions: Array(suggestions), explanation: explanation)
+        }
+        if mode == .explain, body["action"] == nil, marks.isEmpty,
+           let fallback = Explanation.matchingProse(text) {
+            return Reply(text: text, suggestions: Array(suggestions), explanation: fallback)
         }
         var proposal: Proposal?
         if mode == .agent, let action = body["action"],

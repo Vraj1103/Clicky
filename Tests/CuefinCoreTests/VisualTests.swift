@@ -26,6 +26,39 @@ final class VisualTests: XCTestCase {
         }
     }
 
+    func testRealTinyModelProseRecoveryNeverUsesInvalidGeometry() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("docs/evidence/visual-replies.json"))
+        let samples = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+        XCTAssertEqual(samples.count, 2)
+        for (i, sample) in samples.enumerated() {
+            let raw = try XCTUnwrap(sample["raw"] as? String)
+            let reply = try Guidance.parse(raw, screens: i == 0 ? [1] : [], mode: .explain)
+            let plan = try XCTUnwrap(reply.explanation)
+            XCTAssertTrue(plan.matchedLocally == true)
+            XCTAssertFalse(plan.anchored)
+            XCTAssertEqual(reply.text.split(whereSeparator: \.isWhitespace),
+                           plan.steps.flatMap { $0.line.split(whereSeparator: \.isWhitespace) })
+            XCTAssertNil(reply.proposal)
+            XCTAssertTrue(reply.marks.isEmpty)
+            XCTAssertTrue(plan.steps.allSatisfy { $0.visual?.model == nil && $0.marks.isEmpty })
+            if i == 0 {
+                XCTAssertEqual(plan.steps.map(\.focus), [2, 1, 3, 5])
+                XCTAssertEqual(plan.steps.compactMap(\.visual?.scene), [.carrier, .carrier, .lift, .carrier])
+            } else {
+                XCTAssertEqual(plan.steps.count, 4)
+                XCTAssertTrue(plan.steps.last?.line.contains("104.5") == true)
+                XCTAssertTrue(plan.steps.allSatisfy { $0.visual?.scene == .water })
+            }
+            XCTAssertNil(try Guidance.parse(raw, screens: [], mode: .guide).explanation)
+        }
+        for text in ["The water is deep. The sun is out.", "Each wing of the hotel has a lift. It can carry a shuttle.",
+                     "Drink water. It's good for you.", "The 747 carries the shuttle."] {
+            XCTAssertNil(try Guidance.parse(text, screens: [], mode: .explain).explanation)
+        }
+    }
+
     func testValidSketchModelAndEncodings() throws {
         let custom = try XCTUnwrap(reply(#"{"model":[\#(model)]}"#).explanation)
         let part = try XCTUnwrap(custom.steps.first?.visual)

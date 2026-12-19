@@ -112,21 +112,41 @@ public struct ModelInput: Sendable {
             Visual explanation mode. Explain WHY or HOW, not a sequence of actions. Write 2–5 short sentences, \
             EACH ON ITS OWN LINE (140 characters maximum), no headings, bullets or introduction. \
             Then append a single <cue> object containing "steps" in the same order, one per nonempty line. \
-            Each step has a short "title" (36 characters maximum) and a visual. Use "flow" for concepts: \
-            an array of 2–4 linked labels (max 18 characters each) and "focus" for the active node (1-based). \
-            Repeat the same flow and move the focus as the explanation progresses. No code, URLs or actions. \
-            If a diagram would be misleading or the question only needs a short answer, just answer normally.
+            Each step has a short "title" (36 characters maximum) and one drawing. Prefer a relevant visual. \
+            Keep labels short, no code, URLs or actions. If no visual helps, just answer normally.
+            For these subjects use "visual":{"scene":"NAME"}. Choose ONLY from:
+            carrier = NASA 747 carrying a space shuttle (Shuttle, 747, Wings, Engines, Tail fins)
+            lift = air around a wing (Airflow, Wing, Lift, Downwash)
+            turbofan = cutaway jet engine (Fan, Compressor, Combustor, Turbine, Exhaust)
+            water = H2O molecule (Oxygen, Hydrogen, Bonds)
+            pythagoras = right triangle (Triangle, a², b², c²)
+            orbit = planetary motion (Sun, Planet, Gravity, Velocity).
+            "focus" on a step is the optional 1-based part number FROM THE LIST, never a label.
             Example:
-            A request checks the cache first.
-            If the value is missing, the server loads it from storage.
-            <cue>{"steps":[{"title":"Fast lookup","flow":["Request","Cache","Storage"],"focus":2},{"title":"Cache miss","flow":["Request","Cache","Storage"],"focus":3}]}</cue>
+            A fan pulls air into the engine.
+            The compressor squeezes some of that air before fuel burns.
+            <cue>{"steps":[{"title":"Intake","visual":{"scene":"turbofan"},"focus":1},{"title":"Compression","visual":{"scene":"turbofan"},"focus":2}]}</cue>
+            For ANY other subject draw your own diagram. Choose just one of:
+            - "visual":{"sketch":[{"type":"arrow","p":[160,250,790,250],"color":"teal","motion":"flow","label":"Current"}]}. \
+            1–20 strokes on a 1000 wide × 500 high canvas, x right, y down. p is a flat list of x,y pairs. \
+            dot/text: one point. box/oval: opposite corners. line/arrow/polygon: up to 16 points. \
+            Optional motion "flow" for arrows/lines or "pulse" for emphasis. Reveal geometry across steps.
+            - For 3D objects build "visual":{"model":[{"shape":"sphere","at":[0,0,0],"size":[60,60,60],"color":"blue","label":"Core"}]}. \
+            Use 1–18 parts, sphere/box/cylinder/cone/ring. Each needs center at [x,y,z] in -100..100, y up, \
+            size [width,height,depth] 1..200, and label. Optional angles [x,y,z] degrees, spin true.
+            - For sequences use "flow":["Request","Cache","Disk"] with 2–4 nodes of at most 18 characters, \
+            move "focus" along the same flow. Never mix flow and visual.
+            Use only blue/teal/amber/rose/purple/slate/green for color. Sketch/model labels max 28 characters.
             """
             if !images.isEmpty {
                 prompt += """
 
-                When explaining something visible, use "marks" inside individual steps instead of or alongside flow. \
+                When explaining something visible, use "marks" inside individual steps, alone or alongside the drawing. \
                 Use 1–3 marks on a single image per step, 8 total at most. Never mark future states, hidden UI \
-                or guessed positions. Example step: {"title":"Share options","marks":[{"type":"ring","screen":1,"x":865,"y":40,"x2":980,"y2":104}]}.
+                or guessed positions. A line or arrow may bend through "via":[x,y,...] (up to 12 extra points). \
+                For a magnified detail use "visual":{"photo":{"screen":1,"x":450,"y":200,"x2":800,"y2":400}} \
+                with the actual top-left and bottom-right in screenshot coordinates, at least 20 units in each dimension. \
+                Example step: {"title":"Share options","marks":[{"type":"ring","screen":1,"x":865,"y":40,"x2":980,"y2":104}]}.
                 """
             }
             return prompt

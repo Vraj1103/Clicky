@@ -17,7 +17,7 @@ public enum CuefinApplication {
                 let request = try ProviderRequest.make(configuration: config, key: "", input: ModelInput(question: "Ready?"))
                 let reply = try Guidance.parse(#"Ready.<cue>{"marks":[{"type":"point","screen":1,"x":500,"y":500}]}</cue>"#,
                                                screens: [1], mode: .guide)
-                guard request.url?.path == "/api/chat", reply.marks.count == 1,
+                guard request.url?.path == "/api/chat", reply.marks.count == 1, IllustrationAssets.script != nil,
                       Bundle.main.object(forInfoDictionaryKey: "NSMicrophoneUsageDescription") != nil,
                       Bundle.main.object(forInfoDictionaryKey: "NSSpeechRecognitionUsageDescription") != nil,
                       Bundle.main.url(forResource: "Cuefin", withExtension: "icns") != nil else { exit(1) }

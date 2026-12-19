@@ -56,6 +56,11 @@ final class Companion: ObservableObject {
     @Published var notice: String?
     @Published var review: ReviewTicket?
     @Published var drawing: Drawing?
+    @Published var lessonHeld = false
+    @Published var lessonFinished = false
+    @Published var selectedPart: Int?
+    // Crops never enter the chat, replay cache or renderer process.
+    var lessonPhotos: [Int: CGImage] = [:]
     @Published var caption = ""
     @Published var level = 0.0
     @Published var dictating = false
@@ -279,9 +284,13 @@ final class Companion: ObservableObject {
     }
 
     func clearDrawing() {
+        lessonPhotos.removeAll()
         if drawing?.lesson != nil {
             fade?.cancel()
             caption = ""
+            lessonHeld = false
+            lessonFinished = false
+            selectedPart = nil
         }
         if drawing != nil { drawing = nil }
     }
@@ -315,6 +324,12 @@ final class Companion: ObservableObject {
 
     func expireDisplay() {
         fade?.cancel()
+        if let current = drawing?.lesson, current.explanation.illustrated {
+            // Keep manipulable models available after narration. A sensitive
+            // photo still times out and is never retained for a later replay.
+            lessonFinished = true
+            if lessonPhotos.isEmpty && !current.anchored { return }
+        }
         fade = Task { [weak self] in
             do {
                 try await Task.sleep(for: .seconds(9))

@@ -114,13 +114,14 @@ extension Companion {
         }
         var lesson = interaction == .explain && reply.proposal == nil ? reply.explanation : nil
         if interaction == .explain && captureRevision != screenRevision {
-            if lesson?.steps.contains(where: { !$0.marks.isEmpty }) == true { lesson = nil }
+            if lesson?.anchored == true { lesson = nil }
             reply.marks = []
         }
         record(question, reply: reply, areas: areas, explanation: lesson)
         currentQuestion = ""
         streaming = ""
         if let turn = conversation.turns.last, areas.allSatisfy(\.stillConnected) {
+            if let lesson { preparePhotos(for: lesson, captures: captures) }
             drawing = lastDrawings[turn.id]
         }
         suggestions = settings.showSuggestions && ticket == nil ? reply.suggestions : []

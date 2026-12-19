@@ -18,6 +18,7 @@ let package = Package(
 #if os(macOS)
 package.products.append(.executable(name: "Cuefin", targets: ["Launcher"]))
 package.targets.append(.executableTarget(name: "Launcher", dependencies: ["CuefinKit"]))
-package.targets.append(.target(name: "CuefinKit", dependencies: ["CuefinCore"], path: "Sources/Cuefin"))
+package.targets.append(.target(name: "CuefinKit", dependencies: ["CuefinCore"], path: "Sources/Cuefin",
+                               resources: [.copy("Illustrations")]))
 package.targets.append(.testTarget(name: "CuefinMacTests", dependencies: ["CuefinKit"]))
 #endif

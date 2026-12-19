@@ -18,6 +18,8 @@ public struct Mark: Equatable, Codable, Sendable {
     public let x2: Double?
     public let y2: Double?
     public let label: String?
+    public let via: [Double]?
+    public let color: Visual.Ink?
 
     public var start: CGPoint { CGPoint(x: x, y: y) }
     public var end: CGPoint { CGPoint(x: x2 ?? x, y: y2 ?? y) }
@@ -29,7 +31,8 @@ public struct Mark: Equatable, Codable, Sendable {
         }
     }
 
-    public init(type: Kind, screen: Int, x: Double, y: Double, x2: Double? = nil, y2: Double? = nil, label: String? = nil) {
+    public init(type: Kind, screen: Int, x: Double, y: Double, x2: Double? = nil, y2: Double? = nil,
+                label: String? = nil, via: [Double]? = nil, color: Visual.Ink? = nil) {
         self.type = type
         self.screen = screen
         self.x = x
@@ -37,15 +40,21 @@ public struct Mark: Equatable, Codable, Sendable {
         self.x2 = x2
         self.y2 = y2
         self.label = label
+        self.via = via
+        self.color = color
     }
 
     func valid(on screens: Set<Int>) -> Bool {
+        if let via {
+            guard type == .line || type == .arrow, (2...24).contains(via.count), via.count.isMultiple(of: 2),
+                  via.allSatisfy({ (0...1000).contains($0) }) else { return false }
+        }
         guard screens.contains(screen), [x, y, x2 ?? x, y2 ?? y].allSatisfy({ (0...1000).contains($0) }),
               label.map({ $0.count <= 48 && $0.isSingleLine }) ?? true else { return false }
         switch type {
         case .point: return true
         case .note: return !(label?.trimmed.isEmpty ?? true)
-        case .line, .arrow: return x2 != nil && y2 != nil && start != end
+        case .line, .arrow: return x2 != nil && y2 != nil && (start != end || via != nil)
         case .ring, .box: return x2 != nil && y2 != nil && x2 != x && y2 != y
         }
     }
@@ -140,6 +149,9 @@ public enum Guidance {
     public static func parse(_ raw: String, screens: Set<Int>, mode: InteractionMode) throws -> Reply {
         let text = visibleText(raw, final: true)
         guard !text.isEmpty else { throw CuefinError.emptyResponse }
+        if mode == .explain, raw.range(of: opening, options: .caseInsensitive) == nil {
+            return Reply(text: text, explanation: Explanation.matchingProse(text))
+        }
         guard let tag = raw.range(of: opening, options: .caseInsensitive),
               let end = raw.range(of: closing, options: .caseInsensitive, range: tag.upperBound..<raw.endIndex),
               raw[end.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,

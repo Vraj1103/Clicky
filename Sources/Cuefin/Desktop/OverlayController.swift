@@ -45,6 +45,7 @@ final class OverlayController {
     private lazy var caption = PassthroughPanel(frame: CGRect(x: 0, y: 0, width: 600, height: 138),
         level: .statusBar, content: Captions(model: model))
     private var canvases: [PassthroughPanel] = []
+    private var illustration: IllustratedPanel?
     private var drawingID: UUID?
     private var timer: Timer?
     private var monitor: Any?
@@ -136,7 +137,7 @@ final class OverlayController {
         let tint = model.preferences.cursorColor
         if face.color != tint { face.color = tint }
         if drawingID != model.drawing?.id {
-            removeDrawing()
+            removeDrawing(keeping: model.drawing?.lesson?.turn)
             if let drawing = model.drawing { installDrawing(drawing, start: mouse, time: now) }
         }
         checkHover(mouse, on: screen, now: now)
@@ -261,8 +262,17 @@ final class OverlayController {
             }
         }
         let bounds = local(screen.visibleFrame).insetBy(dx: 22, dy: 22)
-        let size = CGSize(width: 438, height: 235)
+        let size = lesson.explanation.illustrated ? CGSize(width: 574, height: 464) : CGSize(width: 438, height: 235)
         let card = ExplanationPlacement.card(in: bounds, size: size, avoiding: avoid)
+        if lesson.explanation.illustrated {
+            if let illustration, illustration.turn == lesson.turn, illustration.isVisible { return }
+            let rect = CGRect(x: display.minX + card.minX, y: display.maxY - card.maxY,
+                              width: card.width, height: card.height)
+            let panel = IllustratedPanel(frame: rect, bounds: screen.visibleFrame, model: model, turn: lesson.turn)
+            panel.orderFrontRegardless()
+            illustration = panel
+            return
+        }
         let board = ExplanationOverlay(frame: lesson, displaySize: display.size, card: card, anchor: anchor,
                                        color: model.preferences.cursorColor.tint, subtitles: model.preferences.showSubtitles)
         let panel = PassthroughPanel(frame: display, level: NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 2),
@@ -271,7 +281,12 @@ final class OverlayController {
         canvases.append(panel)
     }
 
-    private func removeDrawing() {
+    private func removeDrawing(keeping turn: UUID? = nil) {
+        if let panel = illustration, panel.turn != turn {
+            panel.orderOut(nil)
+            panel.contentView = nil
+            illustration = nil
+        }
         for panel in canvases { panel.orderOut(nil) }
         canvases.removeAll()
         drawingID = nil

@@ -17,12 +17,12 @@ final class TitleDragView: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        guard let panel = window as? CompanionPanel else { return }
-        if event.clickCount == 2 {
+        guard let window else { return }
+        if event.clickCount == 2, let panel = window as? CompanionPanel {
             panel.toggleExpansion()
             return
         }
-        panel.performDrag(with: event)
+        window.performDrag(with: event)
     }
 }
 
@@ -59,16 +59,17 @@ final class CornerGripView: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        guard let panel = window as? CompanionPanel else { return }
+        guard let panel = window else { return }
         drag = (panel.frame, panel.convertPoint(toScreen: event.locationInWindow))
-        panel.beginGripResize()
+        (panel as? CompanionPanel)?.beginGripResize()
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard let panel = window as? CompanionPanel, let drag else { return }
+        guard let panel = window, let drag else { return }
         let location = panel.convertPoint(toScreen: event.locationInWindow)
-        panel.resizeFromGrip(start: drag.start, delta: CGPoint(x: location.x - drag.pointer.x,
-                                                               y: location.y - drag.pointer.y))
+        let delta = CGPoint(x: location.x - drag.pointer.x, y: location.y - drag.pointer.y)
+        if let companion = panel as? CompanionPanel { companion.resizeFromGrip(start: drag.start, delta: delta) }
+        if let card = panel as? IllustratedPanel { card.resizeFromGrip(start: drag.start, delta: delta) }
     }
 
     override func mouseUp(with event: NSEvent) {

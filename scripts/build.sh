@@ -31,6 +31,7 @@ mkdir -p "$resources" "$app/Contents/MacOS" "$icons"
 plutil -lint Resources/Info.plist Resources/Cuefin.entitlements
 cp Resources/Info.plist "$app/Contents/"
 cp LICENSE "$resources/"
+cp -R Sources/Cuefin/Illustrations "$resources/"
 
 slices=()
 for arch in "${archs[@]}"; do

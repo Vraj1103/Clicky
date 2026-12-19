@@ -1,6 +1,18 @@
 # Ask about a YouTube video
 
-[Watch the NASA video](https://www.youtube.com/watch?v=RrkH0jfX-4Y&t=258s) · [Inspect the exact model input](../Tests/Fixtures/endeavour-context.jpg) · [Read the saved replies](evidence/flight.json)
+[Watch the Mac walkthrough](flight/mac-window.mp4) · [Watch the NASA video](https://www.youtube.com/watch?v=RrkH0jfX-4Y&t=258s) · [Inspect the exact model input](../Tests/Fixtures/endeavour-context.jpg) · [Read the saved replies](evidence/flight.json)
+
+## Watch in a browser
+
+From the checkout run `make tour`, then open `dist/Cuefin-flight.html`. Alternatively, download the **Cuefin-browser-tour** artifact from a successful [Verify workflow](https://github.com/Vraj1103/Clicky/actions/workflows/verify.yml), unzip it and open `Cuefin-flight.html`.
+
+- Choose **Play demo** to watch the NASA excerpt pause at 4:24. The question and answer use recorded data. Select a different recorded question to see another response.
+- Choose **Mac walkthrough** to watch the 18-second window demonstration. It combines the NASA film, native AppKit and SwiftUI panel renders from [the Intel Mac test](https://github.com/Vraj1103/Clicky/actions/runs/49813957453/job/153478194303), a demonstration pointer and a recorded model reply. Timing is shortened.
+- Drag the browser panel by its title, resize with the lower-right grip or double-click the title to expand and restore. With the title focused, use the arrow keys to move and Shift + arrow keys to resize.
+- Choose **Compare model inputs** to inspect both images and the model's unedited answers.
+- Select **YouTube** to load the official video player from YouTube. Use **Open on YouTube** if the site blocks embedded playback. **NASA clip** uses the same film from NASA’s archive and plays offline. Only the YouTube option and external links require a connection.
+
+The browser panel demonstrates the workflow. It uses the same saved NASA image at 4:24 for every question, even when the YouTube player is at another time. The page cannot read your desktop, microphone, YouTube account or other tabs. To ask about a different frame, use the Mac app.
 
 ## Try it in Cuefin on your Mac
 
@@ -20,6 +32,8 @@ We used Cuefin’s Swift probe with a local Qwen3-VL-2B-Instruct Q8_0 model and 
 
 > This is a NASA 747 Shuttle Carrier Aircraft, and it is carrying the space shuttle Endeavour.
 
+![Cuefin’s native resized window after replaying the flight question](images/flight-answer.png)
+
 For the same frame, the model also returned the correct destination and flight date, Los Angeles on September 21, 2012. [NASA’s article](https://www.nasa.gov/centers-and-facilities/armstrong/on-shuttle-endeavours-anniversary-nasa-armstrong-looks-ahead/) confirms both.
 
 ### What the model got wrong
@@ -38,6 +52,22 @@ printf '%s\n' 'What kind of jet is this, and what is it carrying?' |
 ```
 
 The [Mac replay test](../Tests/CuefinMacTests/FlightReplayTests.swift) passes that example through the app using a fixture reader and recorded model response. The test exercises the real window, question handling, resizing and completed chat without granting desktop access or spending API credits. The Mac workflow uploads the panel renders in the `flight` directory of its gallery artifacts.
+
+## Ask your own question in the browser
+
+The optional server uses the same Swift client and question input as the probe. Start the local [llama.cpp vision server](VERIFICATION.md#a-real-local-vision-request) first. This example uses the local alias `qwen3-vl` on port 18299. You can add `-n 220` to the server command to limit the length of each generation. In the checkout run the following in a second terminal.
+
+```sh
+make tour
+swift build -c release --product cuefin-probe
+python3 scripts/serve-flight.py --live
+```
+
+Open [the local flight demo](http://127.0.0.1:3000/flight). Type “Which city was the jet headed for, and what year was it?” and press Return. A test with this question answered “The jet was headed for Los Angeles, and the year was 2012.” The named example buttons always replay recorded responses. **Live reply** identifies a new model result. Custom questions are independent of previous ones.
+
+The server accepts one question at a time, up to 360 characters. It sends only that question and the [fixed public image](../Tests/Fixtures/endeavour-context.jpg) through the probe to the local server. It has no settings for API keys, arbitrary image uploads or remote endpoints. The first answer can take over a minute on a CPU. If you stop waiting, the model can still be busy until that generation ends. Keep prompts non-sensitive. Your inference server can log requests.
+
+The demo server defaults to loopback and has no authentication. Keep it local. Run `python3 scripts/serve-flight.py` without `--live` for recorded mode only. Stop the server with Control-C. The app itself requires neither this Python process nor a particular model.
 
 ## Media credits
 

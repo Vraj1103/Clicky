@@ -75,22 +75,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify the recorded result and build the offline tour
+      - name: Verify the recorded result and build the offline demos
         run: |
           python3 scripts/check-point.py < docs/evidence/qwen3-vl.json
           make tour
-      - name: Check the tour at five screen sizes in Chromium
+      - name: Check both demos at five screen sizes in Chromium
         run: |
           python3 -m venv "$RUNNER_TEMP/tour"
           "$RUNNER_TEMP/tour/bin/python" -m pip install --only-binary=:all: playwright==1.62.0
           export CUEFIN_BROWSER="$(command -v google-chrome)"
           "$RUNNER_TEMP/tour/bin/python" Tests/Integration/browser_tour.py
-      - name: Upload the offline tour and browser screenshots
+          "$RUNNER_TEMP/tour/bin/python" Tests/Integration/flight_demo.py
+      - name: Upload the offline demos and browser screenshots
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Cuefin-browser-tour
           path: |
             dist/Cuefin-tour.html
+            dist/Cuefin-flight.html
             dist/browser/*.png
           if-no-files-found: error
           retention-days: 30

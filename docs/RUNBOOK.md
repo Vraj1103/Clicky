@@ -40,7 +40,7 @@ For development, run `make run` from the checkout. It opens `dist/Cuefin.app`. Q
 | `make install` | Build and replace the matching app in `~/Applications` after you quit |
 | `make universal` | Build both architectures and package `dist/Cuefin-macOS-universal.zip` |
 | `make test` | Run unit, integration and, on macOS, native UI rendering tests |
-| `make tour` | Assemble a [standalone browser tour](VERIFICATION.md#offline-browser-tour) with Python 3 on any OS |
+| `make tour` | Build the [native gallery](VERIFICATION.md#offline-browser-tour) and [flight demo](FLIGHT.md) as offline HTML with Python 3 |
 | `make doctor` | Show tool versions and verify the local bundle if present |
 
 The default signature is ad hoc. GitHub Actions stores the universal ZIP and checksum in the **Cuefin-macOS-universal** artifact of each successful Mac build. GitHub may require sign-in. Unpack the outer artifact, then check the inner ZIP with `shasum -a 256 -c Cuefin-macOS-universal.zip.sha256`. A matching checksum verifies file integrity. The development build has no Apple notarization. If Gatekeeper blocks a download, use the source installation above. Keep macOS security protections enabled.
@@ -103,7 +103,7 @@ Cuefin saves your placement on this Mac. If you disconnect a monitor or change r
 
 ### YouTube question
 
-Choose **Try a YouTube question…** from the menu-bar icon’s right-click menu. This opens NASA’s public video in the default browser and puts an editable draft in a pinned panel. The browser contacts YouTube. Cuefin waits for you to send the question. [Follow the video walkthrough](FLIGHT.md) to compare the impact of selecting the title and description with the frame.
+Choose **Try a YouTube question…** from the menu-bar icon’s right-click menu. This opens NASA’s public video in the default browser and puts an editable draft in a pinned panel. The browser contacts YouTube. Cuefin waits for you to send the question. Pause at 4:24. Use **Select area** and include the title and description with the video. [Follow the walkthrough](FLIGHT.md) to compare the model’s output with and without that extra context. The [browser version](FLIGHT.md#watch-in-a-browser) works offline with recorded examples.
 
 ### Guide and Agent
 
@@ -143,7 +143,7 @@ codesign --verify --strict --verbose=2 dist/Cuefin.app
 (cd dist && shasum -a 256 -c Cuefin-macOS-universal.zip.sha256)
 ```
 
-Expect a passing Swift suite, passing loopback HTTP cases, a successful launch message, both `arm64` and `x86_64`, and an OK checksum. On Linux, run `make test` for the portable subset. Review the [Verify workflow](https://github.com/Vraj1103/Clicky/actions/workflows/verify.yml) for native results. UI images in the gallery artifacts are rendered from synthetic fixtures.
+Expect a passing Swift suite, passing loopback HTTP cases, a successful launch message, both `arm64` and `x86_64`, and an OK checksum. On Linux, run `make test` for the portable subset. Review the [Verify workflow](https://github.com/Vraj1103/Clicky/actions/workflows/verify.yml) for native results. UI images in the gallery artifacts use synthetic documents and a public NASA flight example.
 
 ### Manual Mac acceptance checklist
 
@@ -152,6 +152,7 @@ A local graphical Mac with a microphone and a configured vision model is require
 - [ ] Fresh install opens the welcome panel. Type a question with all permissions off. Check that the provider receives text only.
 - [ ] While a reply streams, move the panel by its title, resize a corner and an edge, then expand and restore. Reopen the panel and restart the app. Check that the custom placement, keyboard focus and scroll area remain usable. Try **Reset Window Layout**.
 - [ ] Test a local model with a harmless JPEG via the probe. Repeat through **Select area** in the app.
+- [ ] After setup, choose **Try a YouTube question…**. Check that the video opens, the question stays editable, the panel stays visible when you click the video, and screen sharing stays at its previous setting. Send only after choosing the appropriate screen mode.
 - [ ] Deny Screen Recording, check the error, grant it and relaunch. Verify a selected region excludes adjacent windows. Repeat on a scaled external display beside or above the main display.
 - [ ] Hold to talk. Check the level meter, transcript, spoken answer and captions. Press Esc during capture and again during playback. Confirm that cancelled answers cannot reappear in a later turn.
 - [ ] Dictate into a blank TextEdit document. Change the insertion point during the next recording. Verify the transcript remains available for copying and the other field is unchanged.

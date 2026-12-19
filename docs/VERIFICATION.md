@@ -4,13 +4,15 @@
 
 ## Offline browser tour
 
-Open a completed [Verify run](https://github.com/Vraj1103/Clicky/actions/workflows/verify.yml), download **Cuefin-browser-tour** from **Artifacts**, extract it and open `Cuefin-tour.html`. GitHub may ask you to sign in. You can also build the same file from source with Python 3.
+Open a completed [Verify run](https://github.com/Vraj1103/Clicky/actions/workflows/verify.yml), download **Cuefin-browser-tour** from **Artifacts**, extract it and open `Cuefin-tour.html`. GitHub may ask you to sign in. You can also build both pages from source with Python 3.
 
 ```sh
 make tour
 ```
 
 Open `dist/Cuefin-tour.html` in a browser. Select a panel to see the native Mac render. Under **Animations**, play the prepared screen walkthrough or retry diagram, pause or replay, or step through the captions by hand. The examples do not use a model or capture the screen. Under **Pointing test**, switch between the original input and the recorded result. **Replay point** animates the saved coordinates. The page works offline. GitHub links need a connection. Running the actual menu-bar app requires macOS.
+
+Open `dist/Cuefin-flight.html` to [ask about NASA’s 747](FLIGHT.md). It includes a standalone NASA clip and Mac window replay. In recorded mode, no model service is needed. [Browser tests](../Tests/Integration/flight_demo.py) check playback, accessible controls, panel movement during an answer, resize and restore, draft preservation, and opt-in YouTube loading. CI intercepts the YouTube iframe request. It verifies the URL and control flow without contacting YouTube. The optional server tests use a simulated model.
 
 To check a different vision model, save the JSON output from `cuefin-probe` using the same unmarked fixture. For example, with the local server [described below](#a-real-local-vision-request) running, use these commands.
 
@@ -40,9 +42,10 @@ The [verification run for 0d054c6](https://github.com/Vraj1103/Clicky/actions/ru
 
 - [Keychain integration](../Tests/CuefinMacTests/PrivacyTests.swift) writes and updates synthetic credentials on the macOS login keychain. Reset removes all matching entries while preserving an unrelated service.
 - [Screen to drawing](../Tests/CuefinMacTests/ScreenToDrawingTests.swift) feeds a fictional document through the native JPEG encoder, request builder, simulated response, parser and real click-through panel. It checks pointer placement and replay.
+- [Window tests](../Tests/CuefinMacTests/PanelWindowTests.swift) move an AppKit panel and exercise its resize grip during a reply, then restore the saved layout in a new instance. The [flight replay](../Tests/CuefinMacTests/FlightReplayTests.swift) uses a fixed NASA frame and recorded response while resizing the live native view.
 - [Action review](../Tests/CuefinMacTests/ReviewTests.swift) simulates app and image changes to verify that stale or repeated approvals cannot dispatch another action.
 - [UI rendering](../Tests/CuefinMacTests/RenderTests.swift) uses SwiftUI and AppKit on Mac runners with invented data. The README images come from these renders.
-- [HTTP tests](../Tests/Integration/provider_roundtrip.py) run the compiled probe against a loopback server. Eight provider profiles, two response modes and two input types give 32 combinations, plus a blocked redirect and a redacted rate-limit error. These tests do not spend credits or establish access to any paid service.
+- [HTTP tests](../Tests/Integration/provider_roundtrip.py) run the compiled probe against a loopback server. Eight provider profiles, two response modes and two input types give 32 combinations, plus a blocked redirect, a redacted rate-limit error and one custom question about a video frame. Blank and oversized prompts must fail locally. These tests do not spend credits or establish access to any paid service.
 
 ## A real local vision request
 

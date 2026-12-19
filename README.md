@@ -20,7 +20,7 @@ Use your own API key or a local model. **No Cuefin account, hosted proxy, subscr
 
 *Native panel and overlay rendered with an example response and a fictional document. Pointing accuracy depends on the vision model.*
 
-[Try the YouTube example](docs/FLIGHT.md) · [Tour the app in a browser](docs/VERIFICATION.md#offline-browser-tour) · [See the test evidence](docs/VERIFICATION.md) · [Read the runbook](docs/RUNBOOK.md)
+[Watch the 18-second Mac demo](docs/flight/mac-window.mp4) · [Try the YouTube example](docs/FLIGHT.md) · [Tour the app in a browser](docs/VERIFICATION.md#offline-browser-tour) · [See the test evidence](docs/VERIFICATION.md) · [Read the runbook](docs/RUNBOOK.md)
 
 ## Run on a Mac
 
@@ -53,7 +53,13 @@ For a development run, `make run` builds and opens `dist/Cuefin.app`. Use one co
 | History | Search and export chats. Enable encrypted on-device persistence if you want chats after quitting. |
 | Personalization | Choose the cursor color, talk shortcut, speaking rate, custom terms and response preferences. Drag, resize, pin or expand the panel. Cuefin remembers its placement. |
 
-**Option + Shift + Space** toggles chat. Left-click the cursor icon in the menu bar to open Cuefin. Right-click for Pause, Settings and Quit.
+**Option + Shift + Space** toggles chat. Left-click the cursor icon in the menu bar to open Cuefin. Drag the title to move the panel, even while an answer is arriving. Use a window edge or the lower-right grip to resize it. Right-click the menu-bar icon for **Reset Window Layout**.
+
+## Ask about a YouTube video
+
+Right-click Cuefin and choose **Try a YouTube question…** after setup. Pause NASA’s video at 4:24, choose **Select area**, send the editable question and select the frame, title and description. A local vision model identified the NASA 747 and space shuttle Endeavour. See the [exact input, replies and one mistake](docs/FLIGHT.md).
+
+To try this without a Mac or API key, run `make tour` with Python 3 and open `dist/Cuefin-flight.html`. It includes the NASA clip, recorded Qwen answers, a draggable browser panel and a [walkthrough of the native window](docs/flight/mac-window.mp4). You can [enable live questions locally](docs/FLIGHT.md#ask-your-own-question-in-the-browser).
 
 <p align="center">
   <img src="docs/images/welcome.png" alt="Welcome and interactive pointing demo" width="30%">

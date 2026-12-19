@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build one self-contained, offline HTML tour from native renders and reviewed evidence."""
+"""Build two self-contained browser demos from native renders and reviewed evidence."""
 import base64
 import hashlib
 import json
@@ -52,8 +52,30 @@ def build():
     return page.replace("@@record@@", data)
 
 
+def flight():
+    """The local replay is self-contained. The optional YouTube iframe loads on click."""
+    folder = DOCS / "flight"
+    page = (folder / "template.html").read_text(encoding="utf-8")
+    icon = (TOUR / "template.html").read_text(encoding="utf-8").split('<symbol id="art-fin"', 1)[1]
+    icon = '<symbol id="art-fin"' + icon.split("</symbol>", 1)[0] + "</symbol>"
+    page = page.replace("@@icon@@", icon)
+    page = page.replace("/* STYLES */", (folder / "flight.css").read_text(encoding="utf-8"))
+    page = page.replace("/* LOGIC */", (folder / "flight.js").read_text(encoding="utf-8"))
+    script = page.split("<script>", 1)[1].split("</script>", 1)[0]
+    page = page.replace("@@digest@@", b64(hashlib.sha256(script.encode("utf-8")).digest()))
+    page = page.replace("@@frame@@", image(ROOT / "Tests/Fixtures/endeavour.jpg"))
+    page = page.replace("@@context@@", image(ROOT / "Tests/Fixtures/endeavour-context.jpg"))
+    for tag, name in (("video", "endeavour.mp4"), ("native", "mac-window.mp4")):
+        page = page.replace(f"@@{tag}@@", "data:video/mp4;base64," + b64((folder / name).read_bytes()))
+    if "@@" in page.replace("@@evidence@@", "") or page.count("@@evidence@@") != 1:
+        raise ValueError("Unresolved flight template placeholders")
+    data = json.loads((DOCS / "evidence/flight.json").read_text(encoding="utf-8"))
+    return page.replace("@@evidence@@", json.dumps(data, allow_nan=False).replace("<", r"\u003c"))
+
+
 if __name__ == "__main__":
     destination = ROOT / "dist/Cuefin-tour.html"
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_bytes(build().encode("utf-8"))
-    print("Open dist/Cuefin-tour.html in a web browser.")
+    (ROOT / "dist/Cuefin-flight.html").write_bytes(flight().encode("utf-8"))
+    print("Open dist/Cuefin-tour.html or dist/Cuefin-flight.html in a web browser.")

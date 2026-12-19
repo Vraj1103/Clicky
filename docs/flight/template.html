@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src data:; media-src data:; style-src 'unsafe-inline'; script-src 'sha256-@@digest@@'; frame-src https://www.youtube-nocookie.com; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Cuefin · Ask about a flight</title>
+    <style>
+      /* STYLES */
+    </style>
+  </head>
+  <body data-live="no">
+    <svg width="0" height="0" aria-hidden="true" style="position: absolute">
+      <defs>
+        @@icon@@
+        <symbol id="play" viewBox="0 0 24 24">
+          <path
+            d="M7 4.8c0-.8.9-1.3 1.6-.9l12 7.2a1 1 0 0 1 0 1.8l-12 7.2a1 1 0 0 1-1.6-.9Z"
+            fill="currentColor"
+            stroke="none"
+          />
+        </symbol>
+        <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></symbol>
+        <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11" /></symbol>
+        <symbol id="move" viewBox="0 0 24 24">
+          <path d="M12 3v18M3 12h18M6 9l-3 3 3 3m12-6 3 3-3 3M9 6l3-3 3 3M9 18l3 3 3-3" />
+        </symbol>
+        <symbol id="image" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="3" />
+          <circle cx="8.5" cy="9" r="1.5" />
+          <path d="m6 20 9-9 6 6" />
+        </symbol>
+        <symbol id="go" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" /></symbol>
+        <symbol id="stop" viewBox="0 0 24 24">
+          <rect x="6" y="6" width="12" height="12" fill="currentColor" rx="1" />
+        </symbol>
+        <symbol id="again" viewBox="0 0 24 24"><path d="M3.5 4v6h6M4 10a8.5 8.5 0 1 1 1 6" /></symbol>
+        <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 16h6v-6M4 4l6 6m4 4 6 6" /></symbol>
+        <symbol id="panel-icon" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="3" />
+          <path d="M15 4v16" />
+        </symbol>
+        <symbol id="tube" viewBox="0 0 28 20">
+          <rect x="0" width="28" height="20" rx="6" fill="#ff153a" stroke="none" />
+          <path d="m11 5 8 5-8 5Z" stroke="none" fill="white" />
+        </symbol>
+      </defs>
+    </svg>
+    <header>
+      <div class="bar wrap">
+        <div class="brand">
+          <svg class="fin"><use href="#art-fin" /></svg>Cuefin <span>Video demo</span>
+        </div>
+        <div class="switch" role="group" aria-label="Choose video source">
+          <button id="local" aria-pressed="true">NASA clip</button>
+          <button
+            id="youtube"
+            aria-pressed="false"
+            title="Load the YouTube player. Questions use the saved 4:24 frame."
+          >
+            <svg><use href="#tube" /></svg>YouTube
+          </button>
+        </div>
+        <div class="actions">
+          <button class="secondary" id="reset" title="Reset window layout" aria-label="Reset window layout">
+            <svg><use href="#panel-icon" /></svg>
+          </button>
+          <button class="primary" id="demo">
+            <svg><use href="#play" /></svg><span>Play demo</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap" id="workspace">
+      <section id="watch" aria-label="Video and NASA description">
+        <article id="subject">
+          <div id="stage">
+            <video
+              id="clip"
+              src="@@video@@"
+              muted
+              playsinline
+              preload="metadata"
+              aria-label="NASA flight from 4 minutes 18 seconds to 4 minutes 29 seconds"
+            ></video
+            ><img
+              src="@@frame@@"
+              alt="NASA's 747 flying over California with a space shuttle above it"
+              id="still"
+            />
+            <button id="play-clip" aria-label="Play or pause NASA clip">
+              <svg><use href="#play" /></svg>
+            </button>
+            <div id="on-frame" class="spot" hidden></div>
+            <div class="time-track" aria-hidden="true"><div id="progress"></div></div>
+          </div>
+          <h1>Shuttle Endeavour’s Last Flight Was 10 Years Ago</h1>
+          <div id="byline">
+            <span id="avatar"
+              ><svg width="25" height="25" viewBox="0 0 24 24" fill="white" aria-hidden="true">
+                <path
+                  d="M18.4 3.2c1.7-1.6 3.8.5 2.1 2.3l-5.1 5.2 2.2 8.2-1.7 1.7-4-7.1-4.4 4.2.1 3-1.3 1.1L5 18.5l-3.2-1.4 1.2-1.2h3l4.2-4.5L3 7.6l1.7-1.8 8.5 2.3z"
+                /></svg
+            ></span>
+            <div id="author">NASA Armstrong Flight Research Center<small>September 21, 2022</small></div>
+            <span id="timecode">4:24 / 5:02</span>
+          </div>
+          <p id="notes">
+            People from communities all over California watched the skies in hopes of catching a glimpse of
+            space shuttle Endeavour as it was ferried on the NASA 747 Shuttle Carrier Aircraft to Los Angeles
+            on Sept. 21, 2012.
+          </p>
+        </article>
+        <div class="meta-links">
+          <button class="textlink" id="walkthrough">
+            <svg><use href="#play" /></svg>Mac walkthrough
+          </button>
+          <button class="textlink" id="compare">
+            <svg><use href="#image" /></svg>Compare model inputs
+          </button>
+          <a href="https://www.youtube.com/watch?v=RrkH0jfX-4Y&amp;t=258s" target="_blank" rel="noreferrer"
+            >Open on YouTube <svg><use href="#external" /></svg
+          ></a>
+        </div>
+      </section>
+      <aside id="rail">
+        <section id="panel" aria-label="Cuefin demo window">
+          <div
+            class="titlebar"
+            id="drag"
+            tabindex="0"
+            role="group"
+            aria-label="Cuefin window. Use arrow keys to move, Shift and arrows to resize."
+            title="Drag or use arrow keys to move. Shift and arrow keys resize. Double-click to expand."
+          >
+            <div class="brand">
+              <svg class="fin"><use href="#art-fin" /></svg>Cuefin
+            </div>
+            <div class="tools">
+              <button id="new" title="New question" aria-label="New question">
+                <svg><path d="M4 12h16M12 4v16" /></svg>
+              </button>
+              <button id="bigger" title="Expand or restore" aria-label="Expand or restore">
+                <svg><use href="#expand" /></svg>
+              </button>
+              <button id="hide" title="Hide window" aria-label="Hide window">
+                <svg><use href="#close" /></svg>
+              </button>
+            </div>
+          </div>
+          <div class="chat" id="conversation">
+            <div id="messages" aria-live="polite"></div>
+            <div id="suggestions" aria-label="Recorded questions"></div>
+          </div>
+          <div id="compose">
+            <form id="question">
+              <textarea
+                maxlength="360"
+                id="prompt"
+                rows="2"
+                aria-describedby="mode"
+                aria-label="Question about the example video"
+              ></textarea>
+              <div class="send-row">
+                <button type="button" id="frame">
+                  <svg><use href="#image" /></svg>Frame at 4:24
+                </button>
+                <button type="submit" id="send" title="Send question" aria-label="Send question">
+                  <svg><use href="#go" /></svg>
+                </button>
+              </div>
+            </form>
+            <div class="model"><span>Qwen3-VL 2B</span><span id="mode">Recorded replies</span></div>
+          </div>
+          <div id="grip" aria-label="Drag to resize" title="Drag to resize">
+            <svg><path d="m6 19 13-13m-5 13 5-5" /></svg>
+          </div>
+        </section>
+        <button class="primary" id="show" hidden>
+          <svg class="fin"><use href="#art-fin" /></svg>Open Cuefin
+        </button>
+        <div class="tip" id="tip">
+          <svg><use href="#move" /></svg
+          ><span>Drag the title to move the panel. Resize it from the lower-right corner.</span>
+        </div>
+      </aside>
+    </main>
+    <footer class="wrap">
+      <span id="status" role="status"
+        >Browser replay · One selected frame and its description · No video audio</span
+      >
+      <a
+        id="mac"
+        href="https://github.com/Vraj1103/Clicky/blob/main/docs/FLIGHT.md"
+        target="_blank"
+        rel="noreferrer"
+        >Try it on your Mac <svg><use href="#external" /></svg
+      ></a>
+    </footer>
+    <dialog id="movie" aria-labelledby="movie-title">
+      <div class="detail-head">
+        <h2 id="movie-title">Ask about the video on a Mac</h2>
+        <button id="close-movie" aria-label="Close walkthrough">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+      <video
+        id="replay"
+        controls
+        muted
+        playsinline
+        preload="none"
+        aria-describedby="movie-description"
+        src="@@native@@"
+      ></video>
+      <p id="movie-description">
+        Move the panel, ask about NASA’s 747 at 4:24 and resize while waiting. This silent walkthrough
+        combines the NASA clip, native Mac test renders and a recorded Qwen answer. Timing is shortened.
+      </p>
+    </dialog>
+    <dialog id="target" aria-labelledby="target-title">
+      <div class="detail-head">
+        <h2 id="target-title">Where the model pointed</h2>
+        <button id="close-target" aria-label="Close model marker">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+      <div id="marked-input">
+        <img alt="Exact NASA frame with video title and description sent to the model" />
+        <div class="spot" id="on-input"></div>
+      </div>
+      <p id="marker-detail"></p>
+    </dialog>
+    <dialog id="details" aria-labelledby="why">
+      <div class="detail-head">
+        <h2 id="why">What did the model see?</h2>
+        <button id="dismiss" aria-label="Close comparison">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+      <div id="compare-questions" role="group" aria-label="Compare responses">
+        <button id="purpose" aria-pressed="true">Purpose of flight</button>
+        <button id="direction" aria-pressed="false">Direction of jet</button>
+      </div>
+      <p id="same"></p>
+      <div class="pair">
+        <div>
+          <img src="@@frame@@" alt="A jet carrying a shuttle above the city" />
+          <h3>Frame alone</h3>
+          <p id="wrong"></p>
+          <strong class="error" id="frame-outcome">Incorrect launch claim</strong>
+        </div>
+        <div>
+          <img
+            id="context-input"
+            src="@@context@@"
+            alt="The same frame with the NASA title and description"
+          />
+          <h3>Frame, title and description</h3>
+          <p id="full"></p>
+          <strong id="context-outcome">Correct destination</strong>
+        </div>
+      </div>
+      <p class="note">
+        NASA was transferring Endeavour to the California Science Center in Los Angeles. It was a ferry
+        flight. The second answer gets the destination right but is imprecise about the reason. Both are
+        unedited Qwen3-VL replies.
+      </p>
+      <a
+        target="_blank"
+        rel="noreferrer"
+        href="https://www.nasa.gov/centers-and-facilities/armstrong/on-shuttle-endeavours-anniversary-nasa-armstrong-looks-ahead/"
+        >Check NASA’s account ↗</a
+      >
+    </dialog>
+    <script id="data" type="application/json">
+      @@evidence@@
+    </script>
+    <script>
+      /* LOGIC */
+    </script>
+  </body>
+</html>

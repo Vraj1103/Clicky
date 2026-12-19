@@ -38,5 +38,54 @@
       "answer": "The jet is a space shuttle, and it's there to carry astronauts on a space mission. It's attached to the top of the aircraft for safety and to allow the shuttle to be launched and landed safely.",
       "marks": []
     }
+  },
+  "pointing": {
+    "question": "Where is the space shuttle in this frame? Reply in one short sentence, then place a labeled point on the shuttle in the cue.",
+    "response": {
+      "answer": "The space shuttle is on top of the NASA 747 Shuttle Carrier Aircraft, flying above a city.",
+      "marks": [
+        {
+          "label": "space shuttle",
+          "screen": 1,
+          "type": "note",
+          "x": 450,
+          "y": 270
+        }
+      ]
+    }
+  },
+  "direction": {
+    "question": "Which way is the nose of the jet pointing in this picture, left or right?",
+    "frameOnly": {
+      "answer": "The nose of the jet is pointing to the left.",
+      "marks": [
+        {
+          "label": "left",
+          "screen": 1,
+          "type": "note",
+          "x": 300,
+          "y": 400
+        }
+      ]
+    },
+    "context": {
+      "answer": "The nose of the jet is pointing to the right.",
+      "marks": [
+        {
+          "label": "nose of the jet",
+          "screen": 1,
+          "type": "note",
+          "x": 400,
+          "y": 400
+        }
+      ]
+    }
+  },
+  "ground": {
+    "question": "What is visible on the ground below the plane? Describe it in one sentence.",
+    "response": {
+      "answer": "The ground below the plane shows a dense urban area with a grid of streets and buildings.",
+      "marks": []
+    }
   }
 }

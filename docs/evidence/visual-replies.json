@@ -3,7 +3,56 @@
     "model": "Qwen3-VL-2B-Instruct-Q8_0",
     "question": "How can this jet carry a space shuttle? Show me in 3D.",
     "input": "Tests/Fixtures/endeavour-context.jpg",
-    "raw": "The jet is a NASA 747 Shuttle Carrier Aircraft, which uses its large wings and engines to lift the space shuttle. The space shuttle is mounted on top of the aircraft, and the aircraft's engines provide the thrust needed to carry the shuttle. The aircraft's wings generate lift, which helps to keep the shuttle in the air. The aircraft's tail fins help to stabilize the shuttle during flight.\n\n<cue>{\"steps\":[{\"title\":\"Aircraft Structure\",\"visual\":{\"scene\":\"carrier\"},\"focus\":1},{\"title\":\"Lift and Thrust\",\"visual\":{\"scene\":\"lift\"},\"focus\":2},{\"title\":\"Stability and Control\",\"visual\":{\"scene\":\"carrier\"},\"focus\":3}]}</cue>"
+    "raw": "The jet is a NASA 747 Shuttle Carrier Aircraft, which uses its large wings and engines to lift the space shuttle. The space shuttle is mounted on top of the aircraft, and the aircraft's engines provide the thrust needed to carry the shuttle. The aircraft's wings generate lift, which helps to keep the shuttle in the air. The aircraft's tail fins help to stabilize the shuttle during flight.\n\n<cue>{\"steps\":[{\"title\":\"Aircraft structure\",\"visual\":{\"scene\":\"carrier\"},\"focus\":1},{\"title\":\"Lift and thrust\",\"visual\":{\"scene\":\"lift\"},\"focus\":2},{\"title\":\"Stability and control\",\"visual\":{\"scene\":\"carrier\"},\"focus\":3}]}</cue>",
+    "response": {
+      "answer": "The jet is a NASA 747 Shuttle Carrier Aircraft, which uses its large wings and engines to lift the space shuttle. The space shuttle is mounted on top of the aircraft, and the aircraft's engines provide the thrust needed to carry the shuttle. The aircraft's wings generate lift, which helps to keep the shuttle in the air. The aircraft's tail fins help to stabilize the shuttle during flight.",
+      "explanation": {
+        "matchedLocally": true,
+        "steps": [
+          {
+            "flow": [],
+            "focus": 2,
+            "line": "The jet is a NASA 747 Shuttle Carrier Aircraft, which uses its large wings and engines to lift the space shuttle.",
+            "marks": [],
+            "title": "747",
+            "visual": {
+              "scene": "carrier"
+            }
+          },
+          {
+            "flow": [],
+            "focus": 1,
+            "line": "The space shuttle is mounted on top of the aircraft, and the aircraft's engines provide the thrust needed to carry the shuttle.",
+            "marks": [],
+            "title": "Shuttle",
+            "visual": {
+              "scene": "carrier"
+            }
+          },
+          {
+            "flow": [],
+            "focus": 3,
+            "line": "The aircraft's wings generate lift, which helps to keep the shuttle in the air.",
+            "marks": [],
+            "title": "Lift",
+            "visual": {
+              "scene": "lift"
+            }
+          },
+          {
+            "flow": [],
+            "focus": 5,
+            "line": "The aircraft's tail fins help to stabilize the shuttle during flight.",
+            "marks": [],
+            "title": "Tail fins",
+            "visual": {
+              "scene": "carrier"
+            }
+          }
+        ]
+      },
+      "marks": []
+    }
   },
   {
     "model": "Qwen3-VL-2B-Instruct-Q8_0",

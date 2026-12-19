@@ -18,6 +18,8 @@ public enum CuefinApplication {
                 let reply = try Guidance.parse(#"Ready.<cue>{"marks":[{"type":"point","screen":1,"x":500,"y":500}]}</cue>"#,
                                                screens: [1], mode: .guide)
                 guard request.url?.path == "/api/chat", reply.marks.count == 1, IllustrationAssets.script != nil,
+                      IllustrationAssets.url("endeavour", type: "jpg") != nil,
+                      LessonExample.allCases.allSatisfy({ $0.story() != nil }),
                       Bundle.main.object(forInfoDictionaryKey: "NSMicrophoneUsageDescription") != nil,
                       Bundle.main.object(forInfoDictionaryKey: "NSSpeechRecognitionUsageDescription") != nil,
                       Bundle.main.url(forResource: "Cuefin", withExtension: "icns") != nil else { exit(1) }
@@ -179,6 +181,16 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
             }
             add("Open Cuefin", #selector(openPanel))
             if model.canCancel { add("Stop and clear", #selector(stop)) }
+            if !model.paused && !model.isBusy && model.review == nil {
+                let examples = NSMenu()
+                for sample in LessonExample.allCases {
+                    let entry = examples.addItem(withTitle: sample.title, action: #selector(openExample(_:)), keyEquivalent: "")
+                    entry.target = self
+                    entry.representedObject = sample.rawValue
+                }
+                let parent = menu.addItem(withTitle: "Visual examples", action: nil, keyEquivalent: "")
+                menu.setSubmenu(examples, for: parent)
+            }
             if model.preferences.onboarded {
                 add(model.paused ? "Resume Cuefin" : "Pause Cuefin", #selector(togglePause))
                 if !model.paused && !model.isBusy && model.review == nil {
@@ -197,6 +209,10 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
     @objc private func togglePause() { model.togglePause() }
     @objc private func openSettings() { model.settings(.general) }
     @objc private func exampleQuestion() { model.tryVideoExample { NSWorkspace.shared.open($0) } }
+    @objc private func openExample(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let sample = LessonExample(rawValue: raw) else { return }
+        model.showExample(sample)
+    }
     @objc private func stop() { model.cancel() }
     @objc private func quit() { NSApplication.shared.terminate(nil) }
 

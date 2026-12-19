@@ -27,16 +27,20 @@ struct Welcome: View {
                     .font(.rounded(16, .medium)).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center).lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true).frame(maxWidth: 320)
-                Button {
-                    withAnimation(reduced ? nil : .spring(response: 0.65, dampingFraction: 0.76)) { pointing.toggle() }
-                } label: {
-                    Label(pointing ? "Reset demo" : "Try pointing", systemImage: pointing ? "arrow.counterclockwise" : "cursorarrow.rays")
-                        .font(.rounded(14, .semibold)).foregroundStyle(Color.ocean)
-                }.buttonStyle(.plain).padding(.top, 6)
+                HStack(spacing: 22) {
+                    Button {
+                        withAnimation(reduced ? nil : .spring(response: 0.65, dampingFraction: 0.76)) { pointing.toggle() }
+                    } label: {
+                        Label(pointing ? "Reset demo" : "Try pointing", systemImage: pointing ? "arrow.counterclockwise" : "cursorarrow.rays")
+                    }
+                    Button { model.showExample(.flight) } label: {
+                        Label("Try 3D", systemImage: "rotate.3d")
+                    }
+                }.buttonStyle(.plain).font(.rounded(14, .semibold)).foregroundStyle(Color.ocean).padding(.top, 6)
             }
             Spacer(minLength: 24)
             VStack(spacing: 13) {
-                Button { model.route = .connect } label: {
+                Button { model.clearDrawing(); model.route = .connect } label: {
                     HStack { Text("Connect a model"); Image(systemName: "arrow.right") }
                 }.buttonStyle(Filled())
                 Text("No Cuefin account. Bring a key or run locally.").footnoteStyle()

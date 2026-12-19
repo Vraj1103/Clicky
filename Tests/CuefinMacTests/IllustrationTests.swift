@@ -19,6 +19,24 @@ final class IllustrationTests: XCTestCase {
         return Companion(preferences: prefs, secrets: MemoryStore(), defaults: nil)
     }
 
+    @MainActor func testOfflineExamplesBeforeSetupDoNotTouchTheDesktopOrHistory() throws {
+        let model = session()
+        model.preferences.onboarded = false
+        model.compose = "Leave this unsent"
+        for topic in LessonExample.allCases {
+            model.showExample(topic)
+            let frame = try XCTUnwrap(model.drawing?.lesson)
+            XCTAssertTrue(frame.example)
+            XCTAssertFalse(frame.anchored)
+            XCTAssertTrue(frame.explanation.steps.allSatisfy { $0.marks.isEmpty })
+            XCTAssertTrue(model.conversation.turns.isEmpty)
+            XCTAssertNil(model.operation)
+            XCTAssertEqual(model.compose, "Leave this unsent")
+            XCTAssertFalse(model.preferences.onboarded)
+            model.clearDrawing()
+        }
+    }
+
     @MainActor func testCardIsMovableResizableAndOnlyDraftsAfterAValidSelection() throws {
         let model = session()
         let reply = try Guidance.parse(lesson, screens: [], mode: .explain)

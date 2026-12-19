@@ -26,6 +26,29 @@ final class VisualTests: XCTestCase {
         }
     }
 
+    func testEveryBrowserStoryMatchesTheMacDrawingProtocol() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("Sources/Cuefin/Illustrations/examples.json"))
+        let topics = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: [String: Any]])
+        XCTAssertEqual(topics.count, 5)
+        var scenes = Set<Visual.Scene>()
+        for (name, topic) in topics {
+            let steps = try XCTUnwrap(topic["steps"] as? [[String: Any]])
+            let lines = steps.compactMap { $0["line"] as? String }.joined(separator: "\n")
+            let payload = try JSONSerialization.data(withJSONObject: ["steps": steps])
+            let raw = lines + "<cue>" + String(decoding: payload, as: UTF8.self) + "</cue>"
+            let reply = try Guidance.parse(raw, screens: name == "flight" ? [1] : [], mode: .explain)
+            let explanation = try XCTUnwrap(reply.explanation, name)
+            XCTAssertNil(explanation.matchedLocally, name)
+            XCTAssertEqual(explanation.steps.count, steps.count)
+            XCTAssertEqual(explanation.anchored, name == "flight")
+            XCTAssertTrue(explanation.illustrated)
+            scenes.formUnion(explanation.steps.compactMap(\.visual?.scene))
+        }
+        XCTAssertEqual(scenes, Set(Visual.Scene.allCases))
+    }
+
     func testRealTinyModelProseRecoveryNeverUsesInvalidGeometry() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()

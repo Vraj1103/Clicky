@@ -157,7 +157,7 @@ struct Starter: View {
                 Text("I’ll propose one step at a time. You approve each action before it runs.")
                     .multilineTextAlignment(.center).footnoteStyle().frame(maxWidth: 285)
             } else if model.mode == .explain {
-                Text("Ask how something works. I can draw a visual explanation even with No screen.")
+                Text("Ask how something works. Explore sketches and 3D models, even with No screen.")
                     .multilineTextAlignment(.center).footnoteStyle().frame(maxWidth: 285)
             } else if model.chord != .off {
                 HStack(spacing: 5) {
@@ -169,7 +169,11 @@ struct Starter: View {
                 Text("Tap the microphone or type a question.").footnoteStyle()
             }
             VStack(spacing: 8) {
-                if model.mode != .agent {
+                if model.mode == .explain {
+                    ShortcutRow(icon: "rotate.3d", title: "Try a 3D flight example") {
+                        model.showExample(.flight)
+                    }
+                } else if model.mode != .agent {
                     ShortcutRow(icon: "rectangle.3.group", title: "Explain with a diagram") {
                         model.mode = .explain
                         if model.compose.isEmpty { model.compose = "Explain how " }
@@ -184,6 +188,7 @@ struct Starter: View {
                 }
                 if !screenOff {
                     ShortcutRow(icon: "viewfinder", title: "Explain what’s on my screen") {
+                        model.mode = .explain
                         model.send("Explain what’s on my screen.")
                     }
                 }

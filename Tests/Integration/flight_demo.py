@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import shutil
 from threading import Event, Thread
+from time import monotonic
 from unittest.mock import patch
 
 from playwright.sync_api import expect, sync_playwright
@@ -182,6 +183,14 @@ def check_live(browser, port):
     answer = "<b>This is plain text.</b>"
     release, started = Event(), Event()
 
+    def wait_for_request(page):
+        # Keep Playwright's synchronous dispatch loop alive. Blocking directly
+        # on the threading.Event can stall our own route.continue_() callback.
+        deadline = monotonic() + 8
+        while not started.is_set() and monotonic() < deadline:
+            page.wait_for_timeout(20)
+        assert started.is_set(), "The demo server did not receive the request"
+
     def respond(prompt):
         assert prompt == question
         started.set()
@@ -199,7 +208,7 @@ def check_live(browser, port):
         loc("#prompt").press("Enter")
         try:
             expect(loc(".who span")).to_have_text("Live request")
-            assert started.wait(timeout=5)
+            wait_for_request(page)
             assert request(port, b'{"question":"busy"}')[0] == 429
             original = panel.bounding_box()
             drag(page, "#drag", -152, 30)
@@ -235,7 +244,7 @@ def check_live(browser, port):
         try:
             loc("#send").click()
             expect(loc(".who span")).to_have_text("Live request")
-            assert started.wait(timeout=5)
+            wait_for_request(page)
             loc("#send").click()
             expect(loc(".who span")).to_have_text("Stopped")
             expect(loc("#prompt")).to_have_value(question)

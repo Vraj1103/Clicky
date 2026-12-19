@@ -32,6 +32,7 @@ plutil -lint Resources/Info.plist Resources/Cuefin.entitlements
 cp Resources/Info.plist "$app/Contents/"
 cp LICENSE "$resources/"
 cp -R Sources/Cuefin/Illustrations "$resources/"
+cp Tests/Fixtures/endeavour.jpg "$resources/Illustrations/"
 
 slices=()
 for arch in "${archs[@]}"; do

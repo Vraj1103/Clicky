@@ -116,7 +116,7 @@ final class OverlayController {
             canCancel = model.canCancel
             shortcuts.setCancellation(canCancel)
         }
-        if !model.preferences.onboarded || model.paused || model.phase == .selecting {
+        if (!model.preferences.onboarded && model.drawing?.lesson?.example != true) || model.paused || model.phase == .selecting {
             pointer.hide()
             badge.hide()
             caption.hide()

@@ -18,7 +18,7 @@ struct IllustratedCard: View {
                     .background(Color(red: 0.95, green: 0.97, blue: 0.99))
                     .clipShape(RoundedRectangle(cornerRadius: 13))
                     .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(Color.hairline))
-                if model.preferences.showSubtitles {
+                if model.preferences.showSubtitles || frame.example {
                     Text(verbatim: frame.step.line)
                         .font(.rounded(15, .medium)).lineSpacing(2)
                         .lineLimit(4).minimumScaleFactor(0.78)
@@ -43,7 +43,7 @@ struct IllustratedCard: View {
             HStack(spacing: 9) {
                 Fin(color: model.preferences.cursorColor.tint).frame(width: 26, height: 26)
                 VStack(alignment: .leading, spacing: 1) {
-                    let subtitle = frame.explanation.matchedLocally == true ? "LOCAL ILLUSTRATION" : "EXPLAIN"
+                    let subtitle = frame.example ? "EXAMPLE" : frame.explanation.matchedLocally == true ? "LOCAL ILLUSTRATION" : "EXPLAIN"
                     Text("CUEFIN   /   \(subtitle)").font(.rounded(9.5, .bold)).tracking(1.1).foregroundStyle(.secondary)
                     Text(verbatim: frame.step.title).font(.rounded(17, .bold)).lineLimit(1).minimumScaleFactor(0.77)
                 }
@@ -135,7 +135,7 @@ struct IllustratedCard: View {
             Spacer(minLength: 3)
             if let i = model.selectedPart, parts.indices.contains(i) {
                 Button { model.draftPartQuestion(in: id) } label: {
-                    Label("Ask about \(parts[i])", systemImage: "bubble.left")
+                        Label(model.preferences.onboarded ? "Ask about \(parts[i])" : "Connect to ask", systemImage: "bubble.left")
                         .font(.rounded(12, .bold)).lineLimit(1).minimumScaleFactor(0.76)
                         .padding(.horizontal, 10).padding(.vertical, 6)
                         .background(Color.ocean.opacity(0.12), in: Capsule())

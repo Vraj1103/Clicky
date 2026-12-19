@@ -1,0 +1,117 @@
+{
+  "flight": {
+    "name": "747 flight",
+    "question": "How can this jet carry a space shuttle?",
+    "steps": [
+      {
+        "title": "Two vehicles, one flight",
+        "line": "That’s Endeavour on top of a modified Boeing 747. Only the jet’s engines are running.",
+        "visual": {"scene": "carrier"}, "focus": 1,
+        "marks": [
+          {"type":"ring","screen":1,"x":246,"y":184,"x2":648,"y2":503,"label":"Endeavour","color":"rose"},
+          {"type":"arrow","screen":1,"x":100,"y":775,"via":[119,672],"x2":249,"y2":504,"label":"747 carrier","color":"blue"}
+        ]
+      },
+      {
+        "title": "Three points of contact",
+        "line": "Three supports connect the shuttle to a reinforced fuselage. There’s one at the front and a pair at the back.",
+        "visual":{"photo":{"screen":1,"x":240,"y":180,"x2":659,"y2":559}},
+        "marks": [
+          {"type":"arrow","screen":1,"x":573,"y":788,"via":[517,714],"x2":462,"y2":489,"label":"Rear supports","color":"amber"}
+        ]
+      },
+      {
+        "title": "How the wings lift the load",
+        "line": "The wings turn air downward. The air pushes back up, helping support the weight of both vehicles.",
+        "visual":{"scene":"lift"}, "focus":3,
+        "marks": [
+          {"type":"line","screen":1,"x":315,"y":518,"via":[383,533,433,615,419,636,340,615],"x2":315,"y2":518,"color":"teal"},
+          {"type":"arrow","screen":1,"x":377,"y":565,"x2":377,"y2":307,"label":"Lift","color":"rose"}
+        ]
+      },
+      {
+        "title": "Where the thrust comes from",
+        "line": "Four jet engines push air backward. That gives the plane the forward thrust it needs to overcome drag.",
+        "visual":{"scene":"turbofan"}, "focus":1,
+        "marks":[{"type":"ring","screen":1,"x":246,"y":537,"x2":370,"y2":676,"label":"Near engines","color":"amber"}]
+      },
+      {
+        "title": "Keeping the nose on course",
+        "line": "See the two small fins on the tail? NASA added them to help keep the loaded jet pointing in the right direction.",
+        "visual":{"scene":"carrier"}, "focus":5,
+        "marks":[
+          {"type":"box","screen":1,"x":731,"y":508,"x2":798,"y2":699,"label":"Extra fin","color":"purple"},
+          {"type":"arrow","screen":1,"x":925,"y":251,"x2":827,"y2":490,"color":"purple"}
+        ]
+      }
+    ]
+  },
+  "geometry": {
+    "name": "Geometry",
+    "question": "Why does a 3–4–5 triangle satisfy the Pythagorean theorem?",
+    "steps": [
+      {"title":"Start at the right angle","line":"The two shorter sides meet at a right angle. The longest side, opposite that corner, is the hypotenuse.","visual":{"scene":"pythagoras"},"focus":1},
+      {"title":"Count the first square","line":"Build a square on the side of length three. Three rows of three tiles give nine square units.","visual":{"scene":"pythagoras"},"focus":2},
+      {"title":"Build the second square","line":"Four rows of four tiles give sixteen square units. Together the smaller squares contain twenty-five tiles.","visual":{"scene":"pythagoras"},"focus":3},
+      {"title":"Compare the areas","line":"The square on the hypotenuse is five by five. Its twenty-five tiles exactly match nine plus sixteen.","visual":{"scene":"pythagoras"},"focus":4}
+    ]
+  },
+  "water": {
+    "name": "Water",
+    "question": "Why is a water molecule bent?",
+    "steps": [
+      {"title":"Meet the atoms","line":"The red atom is oxygen. The two smaller white atoms are hydrogen. Drag the model to look at the arrangement.","visual":{"scene":"water"},"focus":1},
+      {"title":"Two bonds and two lone pairs","line":"Oxygen shares electrons with each hydrogen. It also has two lone pairs of electrons, which this ball-and-stick model leaves out.","visual":{"scene":"water"},"focus":3},
+      {"title":"A bent molecule","line":"Those lone pairs repel the bonding pairs. The two hydrogens form an angle of about 104.5 degrees at the oxygen.","visual":{"scene":"water"},"focus":2}
+    ]
+  },
+  "orbit": {
+    "name": "Orbit",
+    "question": "Why doesn’t a planet fall straight into the Sun?",
+    "steps": [
+      {"title":"Sideways motion","line":"The green arrow shows the direction of travel. Without gravity the planet would keep moving along that tangent.","visual":{"scene":"orbit"},"focus":4},
+      {"title":"An inward pull","line":"The purple arrow points toward the Sun. Gravity continually turns the planet’s velocity inward.","visual":{"scene":"orbit"},"focus":3},
+      {"title":"Falling around the Sun","line":"With enough sideways speed, the planet keeps missing the Sun as it falls. It speeds up at the closer end of its orbit.","visual":{"scene":"orbit"},"focus":2}
+    ]
+  },
+  "circuit": {
+    "name": "Circuit",
+    "question": "How can a battery light a lamp?",
+    "steps": [
+      {
+        "title":"A voltage between two terminals",
+        "line":"A battery uses chemical reactions to maintain a voltage between its positive and negative terminals.",
+        "visual":{"model":[
+          {"shape":"cylinder","at":[0,32,0],"size":[16,5,16],"color":"amber","label":"Positive terminal"},
+          {"shape":"cylinder","at":[0,0,0],"size":[32,60,32],"color":"blue","label":"Battery casing"},
+          {"shape":"cylinder","at":[0,-31,0],"size":[30,2,30],"color":"slate","label":"Negative terminal"}
+        ]},"focus":1
+      },
+      {
+        "title":"An open circuit",
+        "line":"A gap in the wire breaks the circuit. No steady current flows through the lamp, so it stays dark.",
+        "visual":{"sketch":[
+          {"type":"line","p":[200,190,200,90,451,90,574,29],"color":"slate"},
+          {"type":"line","p":[577,90,795,90,795,175],"color":"slate"},
+          {"type":"line","p":[795,325,795,410,200,410,200,310],"color":"slate"},
+          {"type":"dot","p":[451,90],"color":"blue"},{"type":"dot","p":[577,90],"color":"blue"},
+          {"type":"text","p":[527,159],"color":"rose","label":"Gap"},
+          {"type":"box","p":[88,190,312,310],"color":"blue","label":"Battery"},
+          {"type":"oval","p":[720,175,870,325],"color":"slate","label":"Lamp"}
+        ]}
+      },
+      {
+        "title":"Close the switch",
+        "line":"Close the switch and charge can flow around the loop. The arrows show conventional current. The lamp converts energy to light and heat.",
+        "visual":{"sketch":[
+          {"type":"arrow","p":[200,190,200,90,795,90,795,175],"motion":"flow","color":"teal"},
+          {"type":"arrow","p":[795,325,795,410,200,410,200,310],"motion":"flow","color":"teal"},
+          {"type":"dot","p":[451,90],"color":"blue"},{"type":"dot","p":[577,90],"color":"blue"},
+          {"type":"text","p":[514,145],"color":"teal","label":"Closed"},
+          {"type":"box","p":[88,190,312,310],"color":"blue","label":"Battery"},
+          {"type":"oval","p":[720,175,870,325],"color":"amber","motion":"pulse","label":"Lamp"}
+        ]},"focus":7
+      }
+    ]
+  }
+}

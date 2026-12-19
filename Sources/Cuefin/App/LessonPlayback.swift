@@ -9,8 +9,9 @@ struct LessonFrame {
     let index: Int
     let screenRevision: UInt64
     let displayID: CGDirectDisplayID?
+    var example = false
     var step: Explanation.Step { explanation.steps[index] }
-    var anchored: Bool { explanation.anchored }
+    var anchored: Bool { !example && explanation.anchored }
 }
 
 extension Companion {
@@ -19,7 +20,7 @@ extension Companion {
               frame.explanation.steps.indices.contains(index), frame.index != index,
               current.areas.allSatisfy(\.stillConnected), review == nil, !paused else { return }
         let next = LessonFrame(turn: turn, explanation: frame.explanation, index: index,
-                               screenRevision: frame.screenRevision, displayID: frame.displayID)
+                               screenRevision: frame.screenRevision, displayID: frame.displayID, example: frame.example)
         selectedPart = nil
         drawing = Drawing(marks: next.step.marks, areas: current.areas, lesson: next)
         if preferences.showSubtitles { caption = next.step.line }
@@ -93,6 +94,7 @@ extension Companion {
         guard let drawing, drawing.id == id, let frame = drawing.lesson,
               let parts = frame.step.visual?.parts, let index = selectedPart, parts.indices.contains(index),
               !paused, !isBusy, review == nil else { return }
+        guard preferences.onboarded else { showPanel?(); return }
         guard compose.trimmed.isEmpty, recoveryText.isEmpty else {
             notice = "Finish your draft before starting a question about this part."
             route = .chat
@@ -108,10 +110,14 @@ extension Companion {
     }
 
     func preparePhotos(for lesson: Explanation, captures: [FrameCapture]) {
+        preparePhotos(for: lesson, images: captures.map(\.image))
+    }
+
+    func preparePhotos(for lesson: Explanation, images: [ScreenImage]) {
         lessonPhotos.removeAll()
         for (index, step) in lesson.steps.enumerated() {
             guard let detail = step.visual?.photo,
-                  let jpeg = captures.first(where: { $0.image.index == detail.screen })?.image.jpeg,
+                  let jpeg = images.first(where: { $0.index == detail.screen })?.jpeg,
                   let source = CGImageSourceCreateWithData(jpeg as CFData, nil),
                   let original = CGImageSourceCreateImageAtIndex(source, 0, nil) else { continue }
             let size = CGSize(width: original.width, height: original.height)
